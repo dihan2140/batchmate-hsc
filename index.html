@@ -44,6 +44,7 @@
   <!-- Firebase Compat SDK v10.14.1 (Reliable on GitHub Pages & Single-File HTML) -->
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 
   <style>
     body {
@@ -122,22 +123,108 @@
     }
     .animate-pop { animation: modalPop 0.2s ease-out forwards; }
 
+    @media (max-width: 350px) {
+      header .btn-student-portal,
+      header .btn-admin-portal {
+        padding-left: 0.45rem !important;
+        padding-right: 0.45rem !important;
+        font-size: 10px !important;
+        gap: 0.25rem !important;
+        white-space: nowrap !important;
+      }
+      header #nav-brand-name {
+        font-size: 1.05rem !important;
+      }
+      header #nav-badge-text {
+        font-size: 8.5px !important;
+        padding-left: 0.35rem !important;
+        padding-right: 0.35rem !important;
+      }
+    }
+
+    @page {
+      size: A4 portrait;
+      margin: 12mm;
+    }
+
     @media print {
-      body * { visibility: hidden !important; }
-      #print-area, #print-area * { visibility: visible !important; }
-      #print-area {
-        position: fixed !important;
-        left: 0 !important;
-        top: 0 !important;
+      html, body {
+        display: block !important;
         width: 100% !important;
-        background: #fff !important;
-        padding: 18px !important;
+        height: auto !important;
+        min-height: 0 !important;
+        overflow: visible !important;
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      /* Hide everything else when Print Preview modal is open so page 1 is never blank */
+      body.is-print-modal-open > *:not(#print-modal) {
+        display: none !important;
+      }
+
+      body.is-print-modal-open #print-modal {
+        display: block !important;
+        position: static !important;
+        inset: auto !important;
+        width: 100% !important;
+        height: auto !important;
+        min-height: 0 !important;
+        overflow: visible !important;
+        background: #ffffff !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+
+      body.is-print-modal-open #print-modal > div {
+        display: block !important;
+        max-width: 100% !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        overflow: visible !important;
+        animation: none !important;
+        transform: none !important;
+        opacity: 1 !important;
+      }
+
+      #print-area {
+        display: block !important;
+        position: static !important;
+        width: 100% !important;
+        background: #ffffff !important;
+        padding: 0 !important;
         margin: 0 !important;
         box-shadow: none !important;
         border: none !important;
-        z-index: 99999 !important;
+        overflow: visible !important;
       }
-      .no-print { display: none !important; }
+
+      #print-area table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+      }
+
+      #print-area thead {
+        display: table-header-group !important;
+      }
+
+      #print-area tr,
+      #print-area .print-card {
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+      }
+
+      .no-print {
+        display: none !important;
+      }
     }
   </style>
 </head>
@@ -258,20 +345,27 @@
         </button>
       </div>
       <form onsubmit="handleAdminLogin(event)" class="p-6 space-y-4">
+        <div id="ad-login-error" class="hidden rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs font-semibold text-rose-800"></div>
         <div>
-          <label class="block text-sm font-semibold text-gray-700 mb-1">ইউজারনেম (Username)</label>
-          <input type="text" id="ad-login-user" required placeholder="ইউজারনেম লিখুন" class="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:border-bmCrimson focus:ring-2 focus:ring-bmCrimson/20 outline-none text-sm font-inter" />
+          <label class="block text-sm font-semibold text-gray-700 mb-1">অ্যাডমিন ইমেইল (Admin Email)</label>
+          <input type="email" id="ad-login-email" required autocomplete="email" placeholder="Firebase অ্যাডমিন ইমেইল লিখুন" class="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:border-bmCrimson focus:ring-2 focus:ring-bmCrimson/20 outline-none text-sm font-inter" />
         </div>
         <div>
-          <label class="block text-sm font-semibold text-gray-700 mb-1">পাসওয়ার্ড (Password)</label>
-          <input type="password" id="ad-login-pass" required placeholder="পাসওয়ার্ড লিখুন" class="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:border-bmCrimson focus:ring-2 focus:ring-bmCrimson/20 outline-none text-sm font-inter" />
+          <div class="flex items-center justify-between mb-1">
+            <label class="block text-sm font-semibold text-gray-700">পাসওয়ার্ড (Password)</label>
+            <button type="button" onclick="handleAdminResetPassword()" class="text-[11px] font-semibold text-bmCrimson hover:underline">পাসওয়ার্ড ভুলে গেছেন?</button>
+          </div>
+          <input type="password" id="ad-login-pass" required autocomplete="current-password" placeholder="পাসওয়ার্ড লিখুন" class="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:border-bmCrimson focus:ring-2 focus:ring-bmCrimson/20 outline-none text-sm font-inter" />
         </div>
         <label class="flex items-center gap-2 text-xs text-gray-600 cursor-pointer">
           <input type="checkbox" id="ad-remember" class="accent-bmCrimson" /> এই ব্রাউজারে লগইন মনে রাখুন
         </label>
-        <button type="submit" class="w-full py-3 rounded-xl bg-bmDeep hover:bg-bmMaroon text-white font-bold text-sm shadow-lg transition flex items-center justify-center gap-2">
+        <button id="ad-login-submit" type="submit" class="w-full py-3 rounded-xl bg-bmDeep hover:bg-bmMaroon text-white font-bold text-sm shadow-lg transition flex items-center justify-center gap-2 disabled:opacity-60">
           <i data-lucide="shield-check" class="w-4 h-4"></i> এডমিন ড্যাশবোর্ডে প্রবেশ
         </button>
+        <p class="text-[11px] text-gray-500 text-center flex items-center justify-center gap-1">
+          <i data-lucide="lock" class="w-3 h-3"></i> Firebase Authentication দ্বারা সুরক্ষিত
+        </p>
       </form>
     </div>
   </div>
@@ -280,11 +374,11 @@
   <div id="view-public" class="flex-1 flex flex-col">
     <!-- Sticky Navbar -->
     <header class="sticky top-0 z-40 bg-bmDark/95 backdrop-blur-md text-white border-b border-white/10 shadow-lg">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
-        <a href="#home" class="flex items-center gap-2.5 shrink-0">
-          <span id="nav-brand-name" class="text-2xl sm:text-3xl font-extrabold logo-shadow text-white">ব্যাচমেট</span>
-          <span id="nav-badge-text" class="px-2.5 py-0.5 rounded-full bg-bmCrimson text-white text-[11px] font-bold tracking-wide">HSC Only</span>
-          <span id="nav-sync-dot" title="সিঙ্ক স্ট্যাটাস" class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+      <div class="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-1.5 sm:gap-2 flex-nowrap">
+        <a href="#home" class="flex items-center gap-1.5 sm:gap-2.5 min-w-0 shrink-0">
+          <span id="nav-brand-name" class="text-lg min-[400px]:text-xl sm:text-3xl font-extrabold logo-shadow text-white whitespace-nowrap">ব্যাচমেট</span>
+          <span id="nav-badge-text" class="px-1.5 sm:px-2.5 py-0.5 rounded-full bg-bmCrimson text-white text-[9px] min-[400px]:text-[10px] sm:text-[11px] font-bold tracking-wide whitespace-nowrap shrink-0">HSC Only</span>
+          <span id="nav-sync-dot" title="সিঙ্ক স্ট্যাটাস" class="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-amber-400 shrink-0"></span>
         </a>
         <nav class="hidden lg:flex items-center gap-6 text-sm font-medium text-rose-100">
           <a href="#home" class="hover:text-white transition">হোম</a>
@@ -292,12 +386,12 @@
           <a href="#notices" class="hover:text-white transition">নোটিশ</a>
           <a href="#admission" class="hover:text-white transition">ভর্তি ফর্ম</a>
         </nav>
-        <div class="flex items-center gap-2">
-          <button onclick="openModal('student-login-modal')" class="px-3 sm:px-4 py-2 rounded-full bg-white text-bmText hover:bg-rose-50 text-xs sm:text-sm font-bold transition shadow flex items-center gap-1.5">
-            <i data-lucide="graduation-cap" class="w-4 h-4"></i><span>স্টুডেন্ট পোর্টাল</span>
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0 flex-nowrap">
+          <button onclick="openModal('student-login-modal')" class="btn-student-portal px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-full bg-white text-bmText hover:bg-rose-50 text-[11px] sm:text-sm font-bold transition shadow inline-flex items-center gap-1 sm:gap-1.5 whitespace-nowrap shrink-0 leading-none">
+            <i data-lucide="graduation-cap" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i><span>স্টুডেন্ট পোর্টাল</span>
           </button>
-          <button onclick="openAdminGate()" class="px-3 sm:px-4 py-2 rounded-full bg-bmCrimson hover:bg-bmBright text-white text-xs sm:text-sm font-bold transition shadow flex items-center gap-1.5">
-            <i data-lucide="lock" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">এডমিন প্যানেল</span><span class="sm:hidden">এডমিন</span>
+          <button onclick="openAdminGate()" class="btn-admin-portal px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-full bg-bmCrimson hover:bg-bmBright text-white text-[11px] sm:text-sm font-bold transition shadow inline-flex items-center gap-1 sm:gap-1.5 whitespace-nowrap shrink-0 leading-none">
+            <i data-lucide="lock" class="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0"></i><span class="hidden sm:inline">এডমিন প্যানেল</span><span class="sm:hidden">এডমিন</span>
           </button>
         </div>
       </div>
@@ -645,18 +739,22 @@
       measurementId: "G-9WWE0TK67D"
     };
 
+    // Firebase Auth Admin UID (verified from BatchMate HSC Setup and Security Guide)
+    const ADMIN_UID = 'FJC918h2ARamOnmhWnfl8xVQxuw1';
+
     // Fresh localStorage prefix so old demo caches never reappear
     const LS_PREFIX = 'batchmate_live_v2_';
-    const COLLECTIONS = [
-      'batches', 'routines', 'overrides', 'students', 'attendance',
-      'exams', 'examMarks', 'payments', 'staff', 'staffAttendance',
-      'payroll', 'expenses', 'notices', 'lectureSheets',
+    const PUBLIC_COLLECTIONS = ['batches', 'routines', 'overrides', 'notices', 'lectureSheets'];
+    const PRIVATE_COLLECTIONS = [
+      'students', 'attendance', 'exams', 'examMarks', 'payments',
+      'staff', 'staffAttendance', 'payroll', 'expenses',
       'admissions', 'transferLogs'
     ];
+    const COLLECTIONS = [...PUBLIC_COLLECTIONS, ...PRIVATE_COLLECTIONS];
     const DAYS = ['শনি', 'রবি', 'সোম', 'মঙ্গল', 'বুধ', 'বৃহস্পতি', 'শুক্র'];
     const JS_DAY_BN = ['রবি', 'সোম', 'মঙ্গল', 'বুধ', 'বৃহস্পতি', 'শুক্র', 'শনি'];
 
-    // Default brand settings ONLY (ZERO demo records)
+    // Default brand settings ONLY (ZERO demo records, ZERO hardcoded admin password)
     const DEFAULT_SETTINGS = {
       brandName: 'ব্যাচমেট',
       badgeText: 'HSC Only',
@@ -672,10 +770,16 @@
       teacherPhotoPosX: 50,
       teacherPhotoPosY: 22,
       showSidebarPhoto: true,
-      adminUsername: 'Nahid Sir',
-      adminPassword: '13100@Nsu',
-      routineUpdatedAt: ''
+      routineUpdatedAt: '',
+      publicStudentCount: null
     };
+
+    function sanitizeSettings(obj) {
+      const clean = { ...(obj && typeof obj === 'object' ? obj : {}) };
+      delete clean.adminUsername;
+      delete clean.adminPassword;
+      return clean;
+    }
 
     // Application state initializes completely EMPTY
     const state = {
@@ -686,9 +790,12 @@
       notices: [], lectureSheets: [], admissions: [], transferLogs: []
     };
 
-    let db = null, firebaseReady = false;
+    let db = null, auth = null, firebaseReady = false;
+    let currentAdminUser = null, privateListeningUid = null;
     let syncStatus = 'connecting'; // 'online' | 'saving' | 'local' | 'error'
-    let lastSyncError = null, lastSyncTime = null, unsubscribers = [];
+    let lastSyncError = null, lastSyncTime = null;
+    let publicUnsubs = [], privateUnsubs = [];
+    const isAdminSignedIn = () => Boolean(currentAdminUser && currentAdminUser.uid === ADMIN_UID);
 
     // Utility helpers
     const todayStr = () => new Date().toISOString().slice(0, 10);
@@ -737,13 +844,27 @@
         return raw ? JSON.parse(raw) : fallback;
       } catch { return fallback; }
     }
+    function clearPrivateStateAndCache() {
+      PRIVATE_COLLECTIONS.forEach(c => {
+        state[c] = [];
+        try { localStorage.removeItem(LS_PREFIX + c); } catch {}
+      });
+    }
     function hydrateFromLocal() {
+      try {
+        localStorage.removeItem('bm_admin_remember');
+        sessionStorage.removeItem('bm_admin_auth');
+      } catch {}
       const savedSettings = loadLocalKey('settings', null);
-      if (savedSettings && typeof savedSettings === 'object') state.settings = { ...DEFAULT_SETTINGS, ...savedSettings };
-      COLLECTIONS.forEach(c => {
+      if (savedSettings && typeof savedSettings === 'object') {
+        state.settings = { ...DEFAULT_SETTINGS, ...sanitizeSettings(savedSettings) };
+        saveLocalKey('settings', state.settings);
+      }
+      PUBLIC_COLLECTIONS.forEach(c => {
         const arr = loadLocalKey(c, []);
         state[c] = Array.isArray(arr) ? arr : [];
       });
+      PRIVATE_COLLECTIONS.forEach(c => { state[c] = []; });
     }
 
     // ==================== SYNC STATUS UI ====================
@@ -787,37 +908,97 @@
     };
 
     // ==================== FIREBASE INITIALIZATION ====================
+    function attachPublicListeners() {
+      publicUnsubs.forEach(u => { try { u(); } catch {} });
+      publicUnsubs = [];
+      if (!db) return;
+
+      publicUnsubs.push(db.collection('settings').doc('main').onSnapshot(
+        (doc) => {
+          if (doc.exists) {
+            state.settings = { ...DEFAULT_SETTINGS, ...sanitizeSettings(doc.data()) };
+            saveLocalKey('settings', state.settings);
+            renderActiveViews();
+          }
+          setSyncStatus('online');
+        },
+        (err) => handleFirestoreError(err)
+      ));
+
+      PUBLIC_COLLECTIONS.forEach(col => {
+        publicUnsubs.push(db.collection(col).onSnapshot(
+          (snap) => {
+            const arr = [];
+            snap.forEach(d => arr.push({ id: d.id, ...d.data() }));
+            state[col] = arr;
+            saveLocalKey(col, arr);
+            setSyncStatus('online');
+            renderActiveViews();
+          },
+          (err) => handleFirestoreError(err)
+        ));
+      });
+    }
+
+    function detachPrivateListeners() {
+      privateUnsubs.forEach(u => { try { u(); } catch {} });
+      privateUnsubs = [];
+      privateListeningUid = null;
+    }
+
+    function attachPrivateListeners() {
+      if (!db || !isAdminSignedIn()) return;
+      if (privateListeningUid === currentAdminUser.uid && privateUnsubs.length) return;
+      detachPrivateListeners();
+      privateListeningUid = currentAdminUser.uid;
+
+      PRIVATE_COLLECTIONS.forEach(col => {
+        privateUnsubs.push(db.collection(col).onSnapshot(
+          (snap) => {
+            const arr = [];
+            snap.forEach(d => arr.push({ id: d.id, ...d.data() }));
+            state[col] = arr;
+            saveLocalKey(col, arr);
+            setSyncStatus('online');
+            renderActiveViews();
+          },
+          (err) => handleFirestoreError(err)
+        ));
+      });
+    }
+
     function initFirebase() {
       try {
         if (typeof firebase === 'undefined') { setSyncStatus('local', { code: 'sdk-missing', message: 'ইন্টারনেট বা CDN লোড হয়নি।' }); return; }
         if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
         db = firebase.firestore();
+        auth = typeof firebase.auth === 'function' ? firebase.auth() : null;
         firebaseReady = true;
 
-        unsubscribers.forEach(u => { try { u(); } catch {} });
-        unsubscribers = [];
+        attachPublicListeners();
 
-        unsubscribers.push(db.collection('settings').doc('main').onSnapshot(
-          (doc) => {
-            if (doc.exists) { state.settings = { ...DEFAULT_SETTINGS, ...doc.data() }; saveLocalKey('settings', state.settings); renderActiveViews(); }
-            setSyncStatus('online');
-          },
-          (err) => handleFirestoreError(err)
-        ));
-
-        COLLECTIONS.forEach(col => {
-          unsubscribers.push(db.collection(col).onSnapshot(
-            (snap) => {
-              const arr = [];
-              snap.forEach(d => arr.push({ id: d.id, ...d.data() }));
-              state[col] = arr;
-              saveLocalKey(col, arr);
-              setSyncStatus('online');
+        if (auth) {
+          auth.onAuthStateChanged((user) => {
+            if (user && user.uid === ADMIN_UID) {
+              currentAdminUser = user;
+              attachPrivateListeners();
               renderActiveViews();
-            },
-            (err) => handleFirestoreError(err)
-          ));
-        });
+            } else {
+              if (user && user.uid !== ADMIN_UID) {
+                auth.signOut().catch(() => {});
+              }
+              currentAdminUser = null;
+              detachPrivateListeners();
+              clearPrivateStateAndCache();
+              if (currentView === 'admin') {
+                showView('public');
+                showToast('অ্যাডমিন সেশন শেষ হয়েছে। আবার লগইন করুন।', 'warning');
+              } else {
+                renderActiveViews();
+              }
+            }
+          });
+        }
       } catch (err) { handleFirestoreError(err); }
     }
 
@@ -829,6 +1010,7 @@
 
     window.testFirestorePing = async () => {
       if (!db) { showToast('Firebase SDK সংযুক্ত নেই।', 'error'); return; }
+      if (!isAdminSignedIn()) { showToast('কানেকশন টেস্ট করতে আগে অ্যাডমিন লগইন করুন।', 'warning'); return; }
       const t0 = performance.now(); setSyncStatus('saving');
       try {
         const ref = db.collection('_system').doc('ping');
@@ -844,10 +1026,17 @@
 
     window.pushLocalToCloud = async () => {
       if (!db) { showToast('Firebase SDK সংযুক্ত নেই।', 'error'); return; }
+      if (!isAdminSignedIn()) { showToast('ক্লাউডে পুশ করতে আগে অ্যাডমিন লগইন করুন।', 'warning'); return; }
       setSyncStatus('saving');
       let count = 0;
       try {
-        await db.collection('settings').doc('main').set(state.settings, { merge: true });
+        const cleanSettings = {
+          ...sanitizeSettings(state.settings),
+          publicStudentCount: state.students.length,
+          adminUsername: firebase.firestore.FieldValue.delete(),
+          adminPassword: firebase.firestore.FieldValue.delete()
+        };
+        await db.collection('settings').doc('main').set(cleanSettings, { merge: true });
         for (const col of COLLECTIONS) {
           const items = state[col] || [];
           for (let i = 0; i < items.length; i += 400) {
@@ -858,6 +1047,8 @@
             await batch.commit();
           }
         }
+        state.settings.publicStudentCount = state.students.length;
+        saveLocalKey('settings', state.settings);
         setSyncStatus('online');
         showToast(`✅ মোট ${toBn(count)}টি রেকর্ড Cloud-এ পুশ হয়েছে!`, 'success');
       } catch (err) {
@@ -866,21 +1057,64 @@
       }
     };
 
-    async function saveDoc(col, item) {
+    async function syncPublicStudentCount() {
+      if (!db || !isAdminSignedIn()) return;
+      const cnt = state.students.length;
+      state.settings.publicStudentCount = cnt;
+      saveLocalKey('settings', state.settings);
+      try {
+        await db.collection('settings').doc('main').set({ publicStudentCount: cnt }, { merge: true });
+      } catch {}
+    }
+
+    async function saveDoc(col, item, opts = {}) {
       if (col === 'settings') {
-        state.settings = { ...state.settings, ...item };
+        const cleanItem = sanitizeSettings(item);
+        state.settings = { ...state.settings, ...cleanItem };
         saveLocalKey('settings', state.settings);
-      } else {
-        const idx = state[col].findIndex(x => x.id === item.id);
-        if (idx >= 0) state[col][idx] = item; else state[col].push(item);
-        saveLocalKey(col, state[col]);
+        if (!db) { showToast('লোকালে সেভ হয়েছে (Cloud সংযুক্ত নয়)।', 'warning'); return false; }
+        setSyncStatus('saving');
+        try {
+          const payload = opts.purgeLegacyAuth
+            ? {
+                ...cleanItem,
+                adminUsername: firebase.firestore.FieldValue.delete(),
+                adminPassword: firebase.firestore.FieldValue.delete()
+              }
+            : cleanItem;
+          await db.collection('settings').doc('main').set(payload, { merge: true });
+          setSyncStatus('online');
+          return true;
+        } catch (err) {
+          handleFirestoreError(err);
+          showToast(`শুধু লোকালে সেভ হয়েছে (${err.code || 'offline'})`, 'warning');
+          return false;
+        }
       }
+
+      if (opts.createOnly) {
+        if (!db) { showToast('ইন্টারনেট বা Cloud সংযুক্ত নয়।', 'error'); return false; }
+        setSyncStatus('saving');
+        try {
+          await db.collection(col).doc(String(item.id)).set(item);
+          setSyncStatus('online');
+          return true;
+        } catch (err) {
+          handleFirestoreError(err);
+          showToast(`জমা দেওয়া যায়নি (${err.code || 'error'})`, 'error');
+          return false;
+        }
+      }
+
+      const idx = state[col].findIndex(x => x.id === item.id);
+      if (idx >= 0) state[col][idx] = item; else state[col].push(item);
+      saveLocalKey(col, state[col]);
       if (!db) { showToast('লোকালে সেভ হয়েছে (Cloud সংযুক্ত নয়)।', 'warning'); return false; }
       setSyncStatus('saving');
       try {
-        if (col === 'settings') await db.collection('settings').doc('main').set(item, { merge: true });
-        else await db.collection(col).doc(String(item.id)).set(item, { merge: true });
+        await db.collection(col).doc(String(item.id)).set(item, { merge: true });
         setSyncStatus('online');
+        if (col === 'students' && isAdminSignedIn()) syncPublicStudentCount();
         return true;
       } catch (err) {
         handleFirestoreError(err);
@@ -894,8 +1128,12 @@
       saveLocalKey(col, state[col]);
       if (!db) return false;
       setSyncStatus('saving');
-      try { await db.collection(col).doc(String(id)).delete(); setSyncStatus('online'); return true; }
-      catch (err) { handleFirestoreError(err); return false; }
+      try {
+        await db.collection(col).doc(String(id)).delete();
+        setSyncStatus('online');
+        if (col === 'students' && isAdminSignedIn()) syncPublicStudentCount();
+        return true;
+      } catch (err) { handleFirestoreError(err); return false; }
     }
 
     async function touchRoutine() { await saveDoc('settings', { routineUpdatedAt: new Date().toISOString() }); }
@@ -1019,10 +1257,34 @@
       confirmCb = res; document.getElementById('confirm-title').textContent = t; document.getElementById('confirm-message').textContent = m; openModal('confirm-modal');
     });
     window.resolveConfirm = (ok) => { closeModal('confirm-modal'); if (confirmCb) { confirmCb(ok); confirmCb = null; } };
-    window.openModal = (id) => { const m = document.getElementById(id); if (m) { m.classList.remove('hidden'); m.classList.add('flex'); lucide.createIcons(); } };
-    window.closeModal = (id) => { const m = document.getElementById(id); if (m) { m.classList.add('hidden'); m.classList.remove('flex'); } };
-    window.openPrintModal = (t, h) => { document.getElementById('print-modal-title').textContent = t; document.getElementById('print-area').innerHTML = h; openModal('print-modal'); };
+    window.openModal = (id) => {
+      const m = document.getElementById(id);
+      if (m) {
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+        if (id === 'admin-login-modal') {
+          const errEl = document.getElementById('ad-login-error');
+          if (errEl) { errEl.classList.add('hidden'); errEl.textContent = ''; }
+        }
+        lucide.createIcons();
+      }
+    };
+    window.closeModal = (id) => {
+      const m = document.getElementById(id);
+      if (m) {
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+        if (id === 'print-modal') document.body.classList.remove('is-print-modal-open');
+      }
+    };
+    window.openPrintModal = (t, h) => {
+      document.getElementById('print-modal-title').textContent = t;
+      document.getElementById('print-area').innerHTML = h;
+      document.body.classList.add('is-print-modal-open');
+      openModal('print-modal');
+    };
     window.showView = (v) => {
+      if (v === 'admin' && !isAdminSignedIn()) { openModal('admin-login-modal'); return; }
       currentView = v;
       ['public', 'student', 'admin'].forEach(k => {
         const el = document.getElementById(`view-${k}`);
@@ -1125,7 +1387,7 @@
 
       const act = activeBatches(), actIds = act.map(b => b.id);
       document.getElementById('stat-active-batches').textContent = act.length;
-      document.getElementById('stat-total-students').textContent = state.students.length;
+      document.getElementById('stat-total-students').textContent = isAdminSignedIn() ? state.students.length : (typeof state.settings.publicStudentCount === 'number' ? state.settings.publicStudentCount : '—');
       document.getElementById('stat-weekly-classes').textContent = state.routines.filter(r => actIds.includes(r.batchId)).length;
       document.getElementById('stat-total-notices').textContent = state.notices.length;
 
@@ -1172,8 +1434,13 @@
         note: document.getElementById('adm-note').value.trim(),
         status: 'pending', createdAt: todayStr()
       };
-      await saveDoc('admissions', item); e.target.reset();
+      const savedOk = await saveDoc('admissions', item, { createOnly: !isAdminSignedIn() });
       const wa = encodeURIComponent(`নতুন ভর্তি আবেদন: ${refId}\nনাম: ${item.name}\nকলেজ: ${item.college}\nমোবাইল: ${item.phone}`);
+      if (!savedOk) {
+        openPrintModal('ভর্তি আবেদন (অফলাইন/ত্রুটি)', `<div class="text-center p-6 border-2 border-amber-500 rounded-2xl max-w-md mx-auto space-y-3"><h3 class="text-xl font-extrabold text-amber-800">সার্ভারে আবেদন জমা হয়নি</h3><p class="text-xs text-gray-600">অনুগ্রহ করে ইন্টারনেট সংযোগ পরীক্ষা করুন অথবা নিচের বাটনে ক্লিক করে সরাসরি WhatsApp-এ তথ্য পাঠিয়ে দিন।</p><a href="https://wa.me/88${state.settings.waNumber || state.settings.phoneRaw}?text=${wa}" target="_blank" class="inline-block px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">WhatsApp-এ পাঠান</a></div>`);
+        return;
+      }
+      e.target.reset();
       openPrintModal('ভর্তি আবেদন নিশ্চিতকরণ', `<div class="text-center p-6 border-2 border-bmDeep rounded-2xl max-w-md mx-auto space-y-3"><h3 class="text-xl font-extrabold text-bmDeep">আবেদন সফলভাবে জমা হয়েছে!</h3><p class="text-sm">রেফারেন্স আইডি: <strong class="font-inter text-bmCrimson">${refId}</strong></p><p class="text-xs text-gray-600">${safeText(item.name)} • ${safeText(item.college)} • ${safeText(item.phone)}</p><a href="https://wa.me/88${state.settings.waNumber || state.settings.phoneRaw}?text=${wa}" target="_blank" class="inline-block px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">WhatsApp-এ নিশ্চিত করুন</a></div>`);
     };
 
@@ -1181,6 +1448,10 @@
     let loggedStudent = null, studentTab = 'routine'; window.stShowAllRoutine = false;
     window.handleStudentLogin = (e) => {
       e.preventDefault();
+      if (!isAdminSignedIn() && state.students.length === 0) {
+        showToast('স্থায়ী নিরাপত্তার জন্য শিক্ষার্থী তথ্য এখন সুরক্ষিত। স্টুডেন্ট পোর্টাল অনলাইন অ্যাক্সেসের জন্য অফিসের সাথে যোগাযোগ করুন।', 'warning');
+        return;
+      }
       const id = document.getElementById('st-login-id').value.trim().toUpperCase();
       const pin = document.getElementById('st-login-pin').value.trim();
       const found = state.students.find(s => String(s.id).toUpperCase() === id && String(s.pin) === pin);
@@ -1295,18 +1566,78 @@
       { id: 'settings', label: 'সেটিংস ও ব্যাকআপ', icon: 'settings' }
     ];
     window.openAdminGate = () => {
-      if (localStorage.getItem('bm_admin_remember') === '1' || sessionStorage.getItem('bm_admin_auth') === '1') showView('admin');
+      if (isAdminSignedIn()) showView('admin');
       else openModal('admin-login-modal');
     };
-    window.handleAdminLogin = (e) => {
+    function showAdminLoginError(msg) {
+      const box = document.getElementById('ad-login-error');
+      if (box) { box.textContent = msg; box.classList.remove('hidden'); }
+      showToast(msg, 'error');
+    }
+    window.handleAdminLogin = async (e) => {
       e.preventDefault();
-      if (document.getElementById('ad-login-user').value.trim() === state.settings.adminUsername && document.getElementById('ad-login-pass').value === state.settings.adminPassword) {
-        sessionStorage.setItem('bm_admin_auth', '1');
-        if (document.getElementById('ad-remember').checked) localStorage.setItem('bm_admin_remember', '1');
-        closeModal('admin-login-modal'); e.target.reset(); showView('admin');
-      } else showToast('ভুল ইউজারনেম অথবা পাসওয়ার্ড!', 'error');
+      if (!auth) { showAdminLoginError('Firebase Auth লোড হয়নি। ইন্টারনেট সংযোগ পরীক্ষা করুন।'); return; }
+      const email = document.getElementById('ad-login-email').value.trim();
+      const pass = document.getElementById('ad-login-pass').value;
+      const remember = document.getElementById('ad-remember').checked;
+      const btn = document.getElementById('ad-login-submit');
+      const errBox = document.getElementById('ad-login-error');
+      if (errBox) { errBox.classList.add('hidden'); errBox.textContent = ''; }
+      if (btn) { btn.disabled = true; btn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> যাচাই করা হচ্ছে...'; lucide.createIcons(); }
+      try {
+        await auth.setPersistence(
+          remember
+            ? firebase.auth.Auth.Persistence.LOCAL
+            : firebase.auth.Auth.Persistence.SESSION
+        );
+        const cred = await auth.signInWithEmailAndPassword(email, pass);
+        if (!cred.user || cred.user.uid !== ADMIN_UID) {
+          await auth.signOut();
+          showAdminLoginError('এই অ্যাকাউন্টটির অ্যাডমিন অনুমতি নেই!');
+          return;
+        }
+        currentAdminUser = cred.user;
+        attachPrivateListeners();
+        closeModal('admin-login-modal');
+        e.target.reset();
+        showView('admin');
+        showToast('অ্যাডমিন প্যানেলে স্বাগতম, নাহিদ স্যার!', 'success');
+      } catch (err) {
+        const msgMap = {
+          'auth/invalid-credential': 'ভুল ইমেইল অথবা পাসওয়ার্ড!',
+          'auth/wrong-password': 'ভুল ইমেইল অথবা পাসওয়ার্ড!',
+          'auth/user-not-found': 'ভুল ইমেইল অথবা পাসওয়ার্ড!',
+          'auth/invalid-email': 'সঠিক ইমেইল ঠিকানা লিখুন!',
+          'auth/too-many-requests': 'অনেকবার ভুল চেষ্টা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।',
+          'auth/network-request-failed': 'ইন্টারনেট সংযোগ পরীক্ষা করুন।',
+          'auth/unauthorized-domain': 'এই ডোমেইনটি Firebase Authorized domains-এ যুক্ত নেই!',
+          'auth/operation-not-allowed': 'Firebase Console-এ Email/Password চালু করা নেই!'
+        };
+        showAdminLoginError(msgMap[err?.code] || `লগইন ব্যর্থ হয়েছে (${err?.code || 'unknown'})`);
+      } finally {
+        if (btn) { btn.disabled = false; btn.innerHTML = '<i data-lucide="shield-check" class="w-4 h-4"></i> এডমিন ড্যাশবোর্ডে প্রবেশ'; lucide.createIcons(); }
+      }
     };
-    window.logoutAdmin = () => { sessionStorage.removeItem('bm_admin_auth'); localStorage.removeItem('bm_admin_remember'); showView('public'); };
+    window.handleAdminResetPassword = async () => {
+      if (!auth) { showAdminLoginError('Firebase Auth লোড হয়নি।'); return; }
+      const email = document.getElementById('ad-login-email')?.value.trim();
+      if (!email) { showAdminLoginError('রিসেট লিংক পেতে আগে উপরের ঘরে অ্যাডমিন ইমেইল লিখুন।'); return; }
+      try {
+        await auth.sendPasswordResetEmail(email);
+        showToast('পাসওয়ার্ড রিসেট লিংক আপনার ইমেইলে পাঠানো হয়েছে।', 'success');
+      } catch (err) {
+        showAdminLoginError(`রিসেট লিংক পাঠানো যায়নি (${err?.code || 'error'})`);
+      }
+    };
+    window.logoutAdmin = async () => {
+      try { if (auth) await auth.signOut(); } catch {}
+      currentAdminUser = null;
+      detachPrivateListeners();
+      clearPrivateStateAndCache();
+      adminTab = 'dashboard';
+      showView('public');
+      showToast('সফলভাবে লগআউট হয়েছে।', 'info');
+    };
     window.toggleAdminSidebar = (open) => {
       document.getElementById('admin-sidebar').classList.toggle('-translate-x-full', !open);
       document.getElementById('admin-backdrop').classList.toggle('hidden', !open);
@@ -1543,7 +1874,7 @@
           <div class="flex gap-2"><button onclick="resetTeacherPhotoDefault()" class="flex-1 py-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-bold">ডিফল্ট ছবি রিসেট</button><button onclick="removeTeacherPhoto()" class="px-4 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold">ছবি মুছুন</button></div>
         </div>
         <div class="lg:col-span-6 space-y-4">
-          <form onsubmit="saveGeneralSettings(event)" class="bg-white p-5 rounded-2xl border shadow-sm space-y-3"><h3 class="font-extrabold text-bmDeep">প্রতিষ্ঠান ও এডমিন তথ্য</h3><div class="grid grid-cols-2 gap-2"><input id="set-phone" value="${safeText(state.settings.phoneDisplay)}" placeholder="ফোন নম্বর" class="px-3 py-2 rounded-xl border text-sm" /><input id="set-wa" value="${safeText(state.settings.waNumber || state.settings.phoneRaw)}" placeholder="WhatsApp নম্বর" class="px-3 py-2 rounded-xl border text-sm font-inter" /><input id="set-user" value="${safeText(state.settings.adminUsername)}" placeholder="এডমিন ইউজারনেম" class="px-3 py-2 rounded-xl border text-sm font-inter" /><input id="set-pass" value="${safeText(state.settings.adminPassword)}" placeholder="এডমিন পাসওয়ার্ড" class="px-3 py-2 rounded-xl border text-sm font-inter" /></div><textarea id="set-addr" rows="2" class="w-full px-3 py-2 rounded-xl border text-sm">${safeText(state.settings.address)}</textarea><button type="submit" class="w-full py-2.5 rounded-xl bg-bmDeep text-white font-bold text-sm">সংরক্ষণ</button></form>
+          <form onsubmit="saveGeneralSettings(event)" class="bg-white p-5 rounded-2xl border shadow-sm space-y-3"><h3 class="font-extrabold text-bmDeep">প্রতিষ্ঠানের তথ্য</h3><div class="grid grid-cols-2 gap-2"><input id="set-phone" value="${safeText(state.settings.phoneDisplay)}" placeholder="ফোন নম্বর" class="px-3 py-2 rounded-xl border text-sm" /><input id="set-wa" value="${safeText(state.settings.waNumber || state.settings.phoneRaw)}" placeholder="WhatsApp নম্বর" class="px-3 py-2 rounded-xl border text-sm font-inter" /></div><textarea id="set-addr" rows="2" class="w-full px-3 py-2 rounded-xl border text-sm">${safeText(state.settings.address)}</textarea><div class="rounded-xl bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 text-xs text-emerald-900"><strong>নিরাপত্তা নোট:</strong> অ্যাডমিন লগইন ও পাসওয়ার্ড এখন Firebase Authentication থেকে নিয়ন্ত্রিত হয়। পাসওয়ার্ড বদলাতে Firebase Console → Authentication → Users ব্যবহার করুন।</div><button type="submit" class="w-full py-2.5 rounded-xl bg-bmDeep text-white font-bold text-sm">সংরক্ষণ</button></form>
           <div class="bg-white p-5 rounded-2xl border shadow-sm space-y-2.5"><h3 class="font-extrabold text-bmDeep">ব্যাকআপ ও ক্লাউড টুলস</h3><div class="grid grid-cols-2 gap-2"><button onclick="testFirestorePing()" class="py-2 rounded-xl bg-bmDeep text-white text-xs font-bold">কানেকশন টেস্ট</button><button onclick="pushLocalToCloud()" class="py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold">লোকাল → ক্লাউড</button><button onclick="exportJsonBackup()" class="py-2 rounded-xl bg-bmCharcoal text-white text-xs font-bold">JSON ডাউনলোড</button><button onclick="document.getElementById('global-json-import-input').click()" class="py-2 rounded-xl bg-blue-700 text-white text-xs font-bold">JSON রিস্টোর</button></div></div>
         </div>
       </div>`;
@@ -1555,22 +1886,23 @@
         phoneDisplay: document.getElementById('set-phone').value.trim(),
         phoneRaw: document.getElementById('set-phone').value.replace(/\D/g, '') || '01842109039',
         waNumber: document.getElementById('set-wa').value.replace(/\D/g, '') || '01842109039',
-        adminUsername: document.getElementById('set-user').value.trim(),
-        adminPassword: document.getElementById('set-pass').value,
-        address: document.getElementById('set-addr').value.trim()
-      });
+        address: document.getElementById('set-addr').value.trim(),
+        publicStudentCount: isAdminSignedIn() ? state.students.length : state.settings.publicStudentCount
+      }, { purgeLegacyAuth: true });
       showToast('সেটিংস সংরক্ষিত!', 'success');
     };
     window.exportJsonBackup = () => {
-      const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), ...state }, null, 2)], { type: 'application/json' });
+      const safeExport = { exportedAt: new Date().toISOString(), ...state, settings: sanitizeSettings(state.settings) };
+      const blob = new Blob([JSON.stringify(safeExport, null, 2)], { type: 'application/json' });
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `batchmate-backup-${todayStr()}.json`; a.click();
       showToast('JSON ব্যাকআপ ডাউনলোড হয়েছে!', 'success');
     };
     window.handleJsonImport = async (e) => {
       const f = e.target.files?.[0]; if (!f) return;
+      if (!isAdminSignedIn()) { showToast('রিস্টোর করতে আগে অ্যাডমিন লগইন করুন।', 'warning'); e.target.value = ''; return; }
       try {
         const data = JSON.parse(await f.text());
-        if (data.settings) await saveDoc('settings', data.settings);
+        if (data.settings) await saveDoc('settings', sanitizeSettings(data.settings), { purgeLegacyAuth: true });
         COLLECTIONS.forEach(c => { if (Array.isArray(data[c])) { state[c] = data[c]; saveLocalKey(c, data[c]); } });
         await pushLocalToCloud(); renderActiveViews(); showToast('JSON রিস্টোর সম্পন্ন!', 'success');
       } catch { showToast('সঠিক JSON ফাইল নয়!', 'error'); }
