@@ -298,7 +298,7 @@
     </div>
   </div>
 
-  <!-- Student Login Modal (ZERO hardcoded demo credentials) -->
+  <!-- Student Login Modal (Firebase Auth Email-Free ID + Password, ZERO hardcoded demo credentials) -->
   <div id="student-login-modal" class="fixed inset-0 z-[9950] hidden items-center justify-center bg-black/65 backdrop-blur-sm p-4" onclick="if(event.target===this) closeModal('student-login-modal')">
     <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl animate-pop">
       <div class="library-bg px-6 py-5 text-white">
@@ -313,21 +313,33 @@
         </div>
       </div>
       <form onsubmit="handleStudentLogin(event)" class="p-6 space-y-4">
+        <div id="st-login-error" class="hidden rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs font-semibold text-rose-800"></div>
         <div>
           <label class="block text-sm font-semibold text-gray-700 mb-1">শিক্ষার্থী আইডি (Student ID)</label>
-          <input type="text" id="st-login-id" required placeholder="যেমন: BM-101" class="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:border-bmCrimson focus:ring-2 focus:ring-bmCrimson/20 outline-none text-sm font-inter" />
+          <input type="text" id="st-login-id" required autocomplete="username" placeholder="যেমন: BM-101" class="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:border-bmCrimson focus:ring-2 focus:ring-bmCrimson/20 outline-none text-sm font-inter uppercase" />
         </div>
         <div>
-          <label class="block text-sm font-semibold text-gray-700 mb-1">পিন (PIN)</label>
-          <input type="password" id="st-login-pin" required placeholder="আপনার পিন লিখুন" class="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:border-bmCrimson focus:ring-2 focus:ring-bmCrimson/20 outline-none text-sm font-inter" />
+          <label class="block text-sm font-semibold text-gray-700 mb-1">পাসওয়ার্ড / পিন (কমপক্ষে ৬ অক্ষর)</label>
+          <div class="relative">
+            <input type="password" id="st-login-pin" required minlength="6" autocomplete="current-password" placeholder="আপনার পাসওয়ার্ড লিখুন" class="w-full px-4 py-2.5 pr-11 rounded-xl border border-gray-300 focus:border-bmCrimson focus:ring-2 focus:ring-bmCrimson/20 outline-none text-sm font-inter" />
+            <button type="button" onclick="togglePassVisibility('st-login-pin', this)" title="দেখুন/লুকান" class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-gray-500 hover:text-bmDeep">
+              <i data-lucide="eye" class="w-4 h-4"></i>
+            </button>
+          </div>
         </div>
+        <label class="flex items-center gap-2 text-xs text-gray-600 cursor-pointer">
+          <input type="checkbox" id="st-remember" class="accent-bmCrimson" /> এই ফোনে/ব্রাউজারে লগইন মনে রাখুন
+        </label>
         <div class="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs text-bmText">
           <i data-lucide="info" class="w-3.5 h-3.5 inline mr-1"></i>
-          আপনার স্টুডেন্ট আইডি ও পিন অফিস থেকে সংগ্রহ করুন।
+          আপনার স্টুডেন্ট আইডি ও পাসওয়ার্ড অফিস থেকে সংগ্রহ করুন। পাসওয়ার্ড ভুলে গেলে নাহিদ স্যারের সাথে যোগাযোগ করুন।
         </div>
-        <button type="submit" class="w-full py-3 rounded-xl bg-bmCrimson hover:bg-bmMaroon text-white font-bold text-sm shadow-lg transition flex items-center justify-center gap-2">
+        <button id="st-login-submit" type="submit" class="w-full py-3 rounded-xl bg-bmCrimson hover:bg-bmMaroon text-white font-bold text-sm shadow-lg transition flex items-center justify-center gap-2 disabled:opacity-60">
           <i data-lucide="log-in" class="w-4 h-4"></i> পোর্টালে প্রবেশ করুন
         </button>
+        <p class="text-[11px] text-gray-500 text-center flex items-center justify-center gap-1">
+          <i data-lucide="shield-check" class="w-3 h-3"></i> প্রতিটি শিক্ষার্থীর তথ্য Firebase Auth দ্বারা আলাদাভাবে সুরক্ষিত
+        </p>
       </form>
     </div>
   </div>
@@ -673,7 +685,7 @@
         <button onclick="switchStudentTab('results')" data-st-tab="results" class="st-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition">রেজাল্ট ও মেধা তালিকা</button>
         <button onclick="switchStudentTab('payments')" data-st-tab="payments" class="st-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition">পেমেন্ট ও রসিদ</button>
         <button onclick="switchStudentTab('notices')" data-st-tab="notices" class="st-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition">নোটিশ ও লেকচারশীট</button>
-        <button onclick="switchStudentTab('pin')" data-st-tab="pin" class="st-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition">পিন পরিবর্তন</button>
+        <button onclick="switchStudentTab('pin')" data-st-tab="pin" class="st-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition">পাসওয়ার্ড পরিবর্তন</button>
       </div>
       <div id="student-tab-content" class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-rose-100"></div>
     </main>
@@ -741,6 +753,16 @@
 
     // Firebase Auth Admin UID (verified from BatchMate HSC Setup and Security Guide)
     const ADMIN_UID = 'FJC918h2ARamOnmhWnfl8xVQxuw1';
+    // Internal email domain for email-free Student ID logins (e.g. BM-101 -> bm-101@batchmate.local)
+    const STUDENT_EMAIL_DOMAIN = 'batchmate.local';
+    const PORTAL_DIR_COL = 'portalDirectory';
+    const PORTAL_DATA_COL = 'studentPortals';
+    const studentIdToEmail = (stId, version = 1) => {
+      const slug = String(stId || '').trim().toLowerCase().replace(/[^a-z0-9._-]/g, '-').replace(/^-+|-+$/g, '') || 'student';
+      const v = Number(version || 1);
+      return v > 1 ? `${slug}.v${v}@${STUDENT_EMAIL_DOMAIN}` : `${slug}@${STUDENT_EMAIL_DOMAIN}`;
+    };
+    const generateStrongPin = () => String(Math.floor(100000 + Math.random() * 900000));
 
     // Fresh localStorage prefix so old demo caches never reappear
     const LS_PREFIX = 'batchmate_live_v2_';
@@ -792,10 +814,15 @@
 
     let db = null, auth = null, firebaseReady = false;
     let currentAdminUser = null, privateListeningUid = null;
+    let currentStudentUser = null, studentListeningUid = null;
+    let isAdminPreviewingStudent = false;
+    let authLoginInFlight = null; // 'admin' | 'student' | null
     let syncStatus = 'connecting'; // 'online' | 'saving' | 'local' | 'error'
     let lastSyncError = null, lastSyncTime = null;
-    let publicUnsubs = [], privateUnsubs = [];
+    let publicUnsubs = [], privateUnsubs = [], studentUnsubs = [];
+    const studentPortalData = { attendance: [], payments: [], results: [] };
     const isAdminSignedIn = () => Boolean(currentAdminUser && currentAdminUser.uid === ADMIN_UID);
+    const isStudentSignedIn = () => Boolean(currentStudentUser && currentStudentUser.uid && currentStudentUser.uid !== ADMIN_UID);
 
     // Utility helpers
     const todayStr = () => new Date().toISOString().slice(0, 10);
@@ -967,6 +994,92 @@
       });
     }
 
+    function getSecondaryAuth() {
+      const appName = 'bmStudentProvisioner';
+      const secApp = firebase.apps.find(a => a.name === appName) || firebase.initializeApp(firebaseConfig, appName);
+      return secApp.auth();
+    }
+
+    function detachStudentListeners() {
+      studentUnsubs.forEach(u => { try { u(); } catch {} });
+      studentUnsubs = [];
+      studentListeningUid = null;
+    }
+
+    function clearStudentPortalState() {
+      loggedStudent = null;
+      isAdminPreviewingStudent = false;
+      studentPortalData.attendance = [];
+      studentPortalData.payments = [];
+      studentPortalData.results = [];
+    }
+
+    function attachStudentListeners(user) {
+      if (!db || !user || !user.uid) return;
+      if (studentListeningUid === user.uid && studentUnsubs.length) return;
+      detachStudentListeners();
+      studentListeningUid = user.uid;
+      const rootRef = db.collection(PORTAL_DATA_COL).doc(user.uid);
+
+      studentUnsubs.push(rootRef.onSnapshot(
+        (doc) => {
+          if (!doc.exists || doc.data()?.active !== true) {
+            showToast('আপনার স্টুডেন্ট পোর্টাল অ্যাক্সেস বন্ধ আছে। অফিসের সাথে যোগাযোগ করুন।', 'warning');
+            if (auth) auth.signOut().catch(() => {});
+            return;
+          }
+          const d = doc.data();
+          loggedStudent = { ...d, id: d.studentId || doc.id, authUid: doc.id };
+          setSyncStatus('online');
+          if (currentView === 'student') renderStudentPortal();
+        },
+        (err) => handleFirestoreError(err)
+      ));
+
+      ['attendance', 'payments', 'results'].forEach(sub => {
+        studentUnsubs.push(rootRef.collection(sub).onSnapshot(
+          (snap) => {
+            const arr = [];
+            snap.forEach(d => arr.push({ id: d.id, ...d.data() }));
+            studentPortalData[sub] = arr;
+            setSyncStatus('online');
+            if (currentView === 'student') renderStudentPortal();
+          },
+          (err) => handleFirestoreError(err)
+        ));
+      });
+    }
+
+    async function loadAndOpenStudentSession(user, autoOpen = true) {
+      try {
+        const profSnap = await db.collection(PORTAL_DATA_COL).doc(user.uid).get();
+        if (!profSnap.exists || profSnap.data()?.active !== true) {
+          if (auth) await auth.signOut().catch(() => {});
+          clearStudentPortalState();
+          currentStudentUser = null;
+          detachStudentListeners();
+          if (autoOpen) showToast('এই অ্যাকাউন্টটি সক্রিয় নয় বা অফিস থেকে বন্ধ রাখা হয়েছে।', 'warning');
+          renderActiveViews();
+          return false;
+        }
+        const d = profSnap.data();
+        currentStudentUser = user;
+        currentAdminUser = null;
+        isAdminPreviewingStudent = false;
+        detachPrivateListeners();
+        clearPrivateStateAndCache();
+        loggedStudent = { ...d, id: d.studentId || profSnap.id, authUid: profSnap.id };
+        attachStudentListeners(user);
+        if (autoOpen) showView('student');
+        else renderActiveViews();
+        return true;
+      } catch (err) {
+        handleFirestoreError(err);
+        if (auth) await auth.signOut().catch(() => {});
+        return false;
+      }
+    }
+
     function initFirebase() {
       try {
         if (typeof firebase === 'undefined') { setSyncStatus('local', { code: 'sdk-missing', message: 'ইন্টারনেট বা CDN লোড হয়নি।' }); return; }
@@ -980,19 +1093,31 @@
         if (auth) {
           auth.onAuthStateChanged((user) => {
             if (user && user.uid === ADMIN_UID) {
+              if (!isAdminPreviewingStudent) {
+                currentStudentUser = null;
+                detachStudentListeners();
+                clearStudentPortalState();
+              }
               currentAdminUser = user;
               attachPrivateListeners();
               renderActiveViews();
+            } else if (user) {
+              if (authLoginInFlight === 'student') return;
+              if (authLoginInFlight === 'admin') return;
+              loadAndOpenStudentSession(user, currentView !== 'admin');
             } else {
-              if (user && user.uid !== ADMIN_UID) {
-                auth.signOut().catch(() => {});
-              }
               currentAdminUser = null;
+              currentStudentUser = null;
               detachPrivateListeners();
+              detachStudentListeners();
               clearPrivateStateAndCache();
+              const wasPreview = isAdminPreviewingStudent;
+              clearStudentPortalState();
               if (currentView === 'admin') {
                 showView('public');
                 showToast('অ্যাডমিন সেশন শেষ হয়েছে। আবার লগইন করুন।', 'warning');
+              } else if (currentView === 'student' && !wasPreview) {
+                showView('public');
               } else {
                 renderActiveViews();
               }
@@ -1066,6 +1191,303 @@
         await db.collection('settings').doc('main').set({ publicStudentCount: cnt }, { merge: true });
       } catch {}
     }
+
+    // ==================== STUDENT PORTAL MIRROR SYNC HELPERS ====================
+    async function commitBatchOps(ops) {
+      if (!db || !ops.length) return;
+      for (let i = 0; i < ops.length; i += 400) {
+        const batch = db.batch();
+        ops.slice(i, i + 400).forEach(op => {
+          if (op.type === 'delete') batch.delete(op.ref);
+          else if (op.merge) batch.set(op.ref, op.data, { merge: true });
+          else batch.set(op.ref, op.data);
+        });
+        await batch.commit();
+      }
+    }
+
+    function buildPortalProfilePayload(st) {
+      return {
+        studentId: String(st.id || '').toUpperCase(),
+        name: st.name || '',
+        college: st.college || '',
+        batchId: st.batchId || 'UNASSIGNED',
+        phone: st.phone || '',
+        guardianPhone: st.guardianPhone || '',
+        monthlyFee: Number(st.monthlyFee || 0),
+        admissionDate: st.admissionDate || '',
+        photo: st.photo || '',
+        status: st.status || 'Active',
+        active: st.portalActive !== false,
+        portalVersion: Number(st.portalVersion || 1),
+        updatedAt: new Date().toISOString()
+      };
+    }
+
+    function computeExamRankingMap(examId) {
+      const all = state.examMarks
+        .filter(m => m.examId === examId)
+        .sort((a, b) => Number(b.marks || 0) - Number(a.marks || 0));
+      const map = {};
+      let rank = 1;
+      for (let i = 0; i < all.length; i++) {
+        if (i > 0 && Number(all[i].marks || 0) < Number(all[i - 1].marks || 0)) rank = i + 1;
+        map[all[i].studentId] = {
+          marks: Number(all[i].marks || 0),
+          rank,
+          totalStudents: all.length
+        };
+      }
+      return map;
+    }
+
+    async function syncPortalProfile(st) {
+      if (!db || !isAdminSignedIn() || !st?.authUid) return;
+      try {
+        await db.collection(PORTAL_DATA_COL).doc(st.authUid).set(buildPortalProfilePayload(st), { merge: true });
+      } catch (err) {
+        console.warn('Portal profile sync error:', err?.code || err?.message);
+      }
+    }
+
+    async function syncPortalAttendanceForRecord(attDoc) {
+      if (!db || !isAdminSignedIn() || !attDoc?.id || !attDoc.records) return;
+      const ops = [];
+      Object.entries(attDoc.records).forEach(([sid, status]) => {
+        const st = state.students.find(x => x.id === sid);
+        if (st?.authUid) {
+          ops.push({
+            ref: db.collection(PORTAL_DATA_COL).doc(st.authUid).collection('attendance').doc(String(attDoc.id)),
+            data: { id: String(attDoc.id), date: attDoc.date, batchId: attDoc.batchId, status },
+            merge: false
+          });
+        }
+      });
+      try { await commitBatchOps(ops); } catch (err) { console.warn('Portal att sync error:', err?.code || err?.message); }
+    }
+
+    async function syncPortalPaymentForDoc(payDoc) {
+      if (!db || !isAdminSignedIn() || !payDoc?.id) return;
+      const st = state.students.find(x => x.id === payDoc.studentId);
+      if (!st?.authUid) return;
+      try {
+        await db.collection(PORTAL_DATA_COL).doc(st.authUid).collection('payments').doc(String(payDoc.id)).set({
+          id: String(payDoc.id),
+          receiptNo: payDoc.receiptNo || payDoc.id,
+          studentId: payDoc.studentId,
+          batchId: payDoc.batchId || st.batchId || '',
+          month: payDoc.month || '',
+          amount: Number(payDoc.amount || 0),
+          discount: Number(payDoc.discount || 0),
+          method: payDoc.method || '',
+          trxId: payDoc.trxId || '',
+          date: payDoc.date || ''
+        });
+      } catch (err) { console.warn('Portal payment sync error:', err?.code || err?.message); }
+    }
+
+    async function deletePortalPaymentForDoc(payId, studentId) {
+      if (!db || !isAdminSignedIn() || !payId) return;
+      const st = state.students.find(x => x.id === studentId);
+      if (!st?.authUid) return;
+      try {
+        await db.collection(PORTAL_DATA_COL).doc(st.authUid).collection('payments').doc(String(payId)).delete();
+      } catch {}
+    }
+
+    async function syncPortalResultsForExam(examId) {
+      if (!db || !isAdminSignedIn() || !examId) return;
+      const ex = state.exams.find(e => e.id === examId);
+      if (!ex) return;
+      const rankMap = computeExamRankingMap(examId);
+      const totalMarks = Number(ex.totalMarks) || 100;
+      const ops = [];
+      const targetStudents = new Set([...Object.keys(rankMap), ...state.students.filter(s => s.batchId === ex.batchId).map(s => s.id)]);
+      targetStudents.forEach(sid => {
+        const st = state.students.find(x => x.id === sid);
+        if (!st?.authUid) return;
+        const ref = db.collection(PORTAL_DATA_COL).doc(st.authUid).collection('results').doc(String(examId));
+        if (ex.published === false || !rankMap[sid]) {
+          ops.push({ type: 'delete', ref });
+        } else {
+          const info = rankMap[sid];
+          const pct = Math.round((info.marks / totalMarks) * 100);
+          ops.push({
+            ref,
+            data: {
+              id: String(examId),
+              examId: String(examId),
+              title: ex.title || '',
+              batchId: ex.batchId || '',
+              date: ex.date || '',
+              totalMarks,
+              marks: info.marks,
+              pct,
+              grade: getGrade(pct),
+              rank: info.rank,
+              totalStudents: info.totalStudents,
+              published: true
+            },
+            merge: false
+          });
+        }
+      });
+      try { await commitBatchOps(ops); } catch (err) { console.warn('Portal exam sync error:', err?.code || err?.message); }
+    }
+
+    async function syncSingleStudentPortal(st, { includeSubcollections = true, cleanStale = false } = {}) {
+      if (!db || !isAdminSignedIn() || !st?.authUid) return 0;
+      const rootRef = db.collection(PORTAL_DATA_COL).doc(st.authUid);
+      const ops = [{ ref: rootRef, data: buildPortalProfilePayload(st), merge: false }];
+      let itemsSynced = 1;
+
+      if (includeSubcollections) {
+        // Attendance
+        const attIds = new Set();
+        state.attendance.forEach(a => {
+          const status = a.records?.[st.id];
+          if (status) {
+            const aid = String(a.id);
+            attIds.add(aid);
+            ops.push({ ref: rootRef.collection('attendance').doc(aid), data: { id: aid, date: a.date, batchId: a.batchId, status }, merge: false });
+            itemsSynced++;
+          }
+        });
+        // Payments
+        const payIds = new Set();
+        state.payments.filter(p => p.studentId === st.id).forEach(p => {
+          const pid = String(p.id);
+          payIds.add(pid);
+          ops.push({
+            ref: rootRef.collection('payments').doc(pid),
+            data: {
+              id: pid, receiptNo: p.receiptNo || pid, studentId: p.studentId,
+              batchId: p.batchId || st.batchId || '', month: p.month || '',
+              amount: Number(p.amount || 0), discount: Number(p.discount || 0),
+              method: p.method || '', trxId: p.trxId || '', date: p.date || ''
+            },
+            merge: false
+          });
+          itemsSynced++;
+        });
+        // Results (published exams with pre-computed competition rank)
+        const resIds = new Set();
+        state.exams.forEach(ex => {
+          if (ex.published === false) return;
+          const rankMap = computeExamRankingMap(ex.id);
+          const info = rankMap[st.id];
+          if (!info) return;
+          const totalMarks = Number(ex.totalMarks) || 100;
+          const pct = Math.round((info.marks / totalMarks) * 100);
+          const rid = String(ex.id);
+          resIds.add(rid);
+          ops.push({
+            ref: rootRef.collection('results').doc(rid),
+            data: {
+              id: rid, examId: rid, title: ex.title || '', batchId: ex.batchId || '',
+              date: ex.date || '', totalMarks, marks: info.marks, pct,
+              grade: getGrade(pct), rank: info.rank, totalStudents: info.totalStudents, published: true
+            },
+            merge: false
+          });
+          itemsSynced++;
+        });
+
+        if (cleanStale) {
+          for (const [sub, keepSet] of [['attendance', attIds], ['payments', payIds], ['results', resIds]]) {
+            try {
+              const snap = await rootRef.collection(sub).get();
+              snap.forEach(d => { if (!keepSet.has(d.id)) ops.push({ type: 'delete', ref: d.ref }); });
+            } catch {}
+          }
+        }
+      }
+
+      await commitBatchOps(ops);
+      return itemsSynced;
+    }
+
+    async function provisionStudentPortalAccount(st, password, { isReset = false } = {}) {
+      if (!db || !isAdminSignedIn()) throw new Error('অ্যাডমিন লগইন প্রয়োজন।');
+      const pass = String(password || '');
+      if (pass.length < 6) throw new Error('পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।');
+
+      const stId = String(st.id || '').trim().toUpperCase();
+      let nextVersion = Number(st.portalVersion || 0);
+      try {
+        const dirSnap = await db.collection(PORTAL_DIR_COL).doc(stId).get();
+        if (dirSnap.exists) nextVersion = Math.max(nextVersion, Number(dirSnap.data()?.v || 1));
+      } catch {}
+      let attemptVersion = isReset ? nextVersion + 1 : Math.max(1, nextVersion + (st.authUid ? 1 : 0));
+      if (!isReset && !st.authUid && attemptVersion === 0) attemptVersion = 1;
+
+      const secAuth = getSecondaryAuth();
+      try { await secAuth.setPersistence(firebase.auth.Auth.Persistence.NONE); } catch {}
+
+      let newUid = null, usedEmail = '', usedVersion = attemptVersion;
+      for (let tries = 0; tries < 4; tries++) {
+        usedVersion = attemptVersion + tries;
+        usedEmail = studentIdToEmail(stId, usedVersion);
+        try {
+          const cred = await secAuth.createUserWithEmailAndPassword(usedEmail, pass);
+          newUid = cred.user.uid;
+          break;
+        } catch (err) {
+          if (err?.code === 'auth/email-already-in-use' && tries < 3) continue;
+          throw err;
+        } finally {
+          try { await secAuth.signOut(); } catch {}
+        }
+      }
+      if (!newUid) throw new Error('নতুন অ্যাকাউন্ট তৈরি করা যায়নি।');
+
+      // Revoke old UID portal doc if resetting/relinking
+      if (st.authUid && st.authUid !== newUid) {
+        try {
+          await db.collection(PORTAL_DATA_COL).doc(st.authUid).set({ active: false, revokedAt: new Date().toISOString() }, { merge: true });
+        } catch {}
+      }
+
+      // Save updated student metadata (remove legacy plaintext pin!)
+      const updated = {
+        ...st,
+        id: stId,
+        authUid: newUid,
+        portalVersion: usedVersion,
+        portalEmail: usedEmail,
+        portalActive: true,
+        portalEnabledAt: new Date().toISOString()
+      };
+      delete updated.pin;
+
+      const idx = state.students.findIndex(x => x.id === stId);
+      if (idx >= 0) state.students[idx] = updated; else state.students.push(updated);
+      saveLocalKey('students', state.students);
+
+      await db.collection('students').doc(stId).set({
+        ...updated,
+        pin: firebase.firestore.FieldValue.delete()
+      }, { merge: true });
+
+      await db.collection(PORTAL_DIR_COL).doc(stId).set({
+        v: usedVersion,
+        active: true,
+        updatedAt: new Date().toISOString()
+      }, { merge: true });
+
+      await syncSingleStudentPortal(updated, { includeSubcollections: true, cleanStale: true });
+      await syncPublicStudentCount();
+      return { student: updated, password: pass, email: usedEmail, version: usedVersion };
+    }
+
+    window.togglePassVisibility = (inputId, btn) => {
+      const inp = document.getElementById(inputId);
+      if (!inp) return;
+      const show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      btn.innerHTML = `<i data-lucide="${show ? 'eye-off' : 'eye'}" class="w-4 h-4"></i>`;
+      lucide.createIcons();
+    };
 
     async function saveDoc(col, item, opts = {}) {
       if (col === 'settings') {
@@ -1266,6 +1688,10 @@
           const errEl = document.getElementById('ad-login-error');
           if (errEl) { errEl.classList.add('hidden'); errEl.textContent = ''; }
         }
+        if (id === 'student-login-modal') {
+          const errEl = document.getElementById('st-login-error');
+          if (errEl) { errEl.classList.add('hidden'); errEl.textContent = ''; }
+        }
         lucide.createIcons();
       }
     };
@@ -1285,6 +1711,7 @@
     };
     window.showView = (v) => {
       if (v === 'admin' && !isAdminSignedIn()) { openModal('admin-login-modal'); return; }
+      if (v === 'student' && !loggedStudent) { openModal('student-login-modal'); return; }
       currentView = v;
       ['public', 'student', 'admin'].forEach(k => {
         const el = document.getElementById(`view-${k}`);
@@ -1446,52 +1873,139 @@
 
     // ==================== STUDENT PORTAL ====================
     let loggedStudent = null, studentTab = 'routine'; window.stShowAllRoutine = false;
-    window.handleStudentLogin = (e) => {
+    function showStudentLoginError(msg) {
+      const box = document.getElementById('st-login-error');
+      if (box) { box.textContent = msg; box.classList.remove('hidden'); }
+      showToast(msg, 'error');
+    }
+    window.handleStudentLogin = async (e) => {
       e.preventDefault();
-      if (!isAdminSignedIn() && state.students.length === 0) {
-        showToast('স্থায়ী নিরাপত্তার জন্য শিক্ষার্থী তথ্য এখন সুরক্ষিত। স্টুডেন্ট পোর্টাল অনলাইন অ্যাক্সেসের জন্য অফিসের সাথে যোগাযোগ করুন।', 'warning');
+      if (!auth || !db) { showStudentLoginError('Firebase Auth লোড হয়নি। ইন্টারনেট সংযোগ পরীক্ষা করুন।'); return; }
+      if (isAdminSignedIn()) {
+        showStudentLoginError('আপনি বর্তমানে অ্যাডমিন হিসেবে লগইন আছেন। শিক্ষার্থীর পোর্টাল দেখতে অ্যাডমিন প্যানেলের "প্রিভিউ" বাটন ব্যবহার করুন অথবা Incognito ট্যাবে লগইন করুন।');
         return;
       }
       const id = document.getElementById('st-login-id').value.trim().toUpperCase();
-      const pin = document.getElementById('st-login-pin').value.trim();
-      const found = state.students.find(s => String(s.id).toUpperCase() === id && String(s.pin) === pin);
-      if (!found) { showToast('ভুল শিক্ষার্থী আইডি বা পিন!', 'error'); return; }
-      loggedStudent = found; closeModal('student-login-modal'); e.target.reset(); showView('student');
+      const pass = document.getElementById('st-login-pin').value;
+      const remember = Boolean(document.getElementById('st-remember')?.checked);
+      const btn = document.getElementById('st-login-submit');
+      const errBox = document.getElementById('st-login-error');
+      if (errBox) { errBox.classList.add('hidden'); errBox.textContent = ''; }
+      if (pass.length < 6) { showStudentLoginError('পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।'); return; }
+      if (btn) { btn.disabled = true; btn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> যাচাই করা হচ্ছে...'; lucide.createIcons(); }
+      authLoginInFlight = 'student';
+      try {
+        let version = 1;
+        try {
+          const dirSnap = await db.collection(PORTAL_DIR_COL).doc(id).get();
+          if (dirSnap.exists) {
+            const d = dirSnap.data();
+            if (d?.active === false) {
+              showStudentLoginError('এই পোর্টাল অ্যাকাউন্টটি অফিস থেকে সাময়িকভাবে বন্ধ রাখা হয়েছে।');
+              return;
+            }
+            version = Number(d?.v || 1);
+          }
+        } catch (dirErr) {
+          if (dirErr?.code === 'permission-denied') {
+            showStudentLoginError('নতুন Firestore Security Rules এখনো Publish করা হয়নি। অফিসের সাথে যোগাযোগ করুন।');
+            return;
+          }
+        }
+
+        const email = studentIdToEmail(id, version);
+        await auth.setPersistence(
+          remember
+            ? firebase.auth.Auth.Persistence.LOCAL
+            : firebase.auth.Auth.Persistence.SESSION
+        );
+        const cred = await auth.signInWithEmailAndPassword(email, pass);
+        const profSnap = await db.collection(PORTAL_DATA_COL).doc(cred.user.uid).get();
+        if (!profSnap.exists || profSnap.data()?.active !== true) {
+          await auth.signOut();
+          showStudentLoginError('এই শিক্ষার্থী অ্যাকাউন্টটি এখনো সক্রিয় নয় বা বন্ধ রাখা হয়েছে। অফিসের সাথে যোগাযোগ করুন।');
+          return;
+        }
+        const pd = profSnap.data();
+        currentStudentUser = cred.user;
+        isAdminPreviewingStudent = false;
+        loggedStudent = { ...pd, id: pd.studentId || id, authUid: cred.user.uid };
+        attachStudentListeners(cred.user);
+        closeModal('student-login-modal');
+        e.target.reset();
+        studentTab = 'routine';
+        showView('student');
+        showToast(`স্বাগতম, ${loggedStudent.name || id}!`, 'success');
+      } catch (err) {
+        const msgMap = {
+          'auth/invalid-credential': 'ভুল শিক্ষার্থী আইডি বা পাসওয়ার্ড! অথবা অফিস থেকে আপনার পোর্টাল এখনো চালু করা হয়নি।',
+          'auth/wrong-password': 'ভুল শিক্ষার্থী আইডি বা পাসওয়ার্ড!',
+          'auth/user-not-found': 'এই আইডিতে এখনো কোনো পোর্টাল অ্যাকাউন্ট তৈরি করা হয়নি। অফিসের সাথে যোগাযোগ করুন।',
+          'auth/invalid-email': 'সঠিক শিক্ষার্থী আইডি লিখুন (যেমন: BM-101)।',
+          'auth/too-many-requests': 'অনেকবার ভুল চেষ্টা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।',
+          'auth/network-request-failed': 'ইন্টারনেট সংযোগ পরীক্ষা করুন।',
+          'auth/unauthorized-domain': 'এই ডোমেইনটি Firebase Authorized domains-এ যুক্ত নেই!',
+          'auth/user-disabled': 'এই অ্যাকাউন্টটি বন্ধ করে দেওয়া হয়েছে।',
+          'permission-denied': 'Firestore Rules আপডেট না হওয়ায় পোর্টাল পড়া যায়নি।'
+        };
+        showStudentLoginError(msgMap[err?.code] || `লগইন ব্যর্থ হয়েছে (${err?.code || 'unknown'})`);
+      } finally {
+        authLoginInFlight = null;
+        if (btn) { btn.disabled = false; btn.innerHTML = '<i data-lucide="log-in" class="w-4 h-4"></i> পোর্টালে প্রবেশ করুন'; lucide.createIcons(); }
+      }
     };
-    window.logoutStudent = () => { loggedStudent = null; showView('public'); };
+    window.logoutStudent = async () => {
+      if (isAdminPreviewingStudent) {
+        clearStudentPortalState();
+        showView('admin');
+        return;
+      }
+      try { if (auth) await auth.signOut(); } catch {}
+      currentStudentUser = null;
+      detachStudentListeners();
+      clearStudentPortalState();
+      showView('public');
+      showToast('সফলভাবে লগআউট হয়েছে।', 'info');
+    };
     window.switchStudentTab = (t) => { studentTab = t; renderStudentPortal(); };
 
     window.renderStudentPortal = () => {
       if (!loggedStudent) return;
-      const st = state.students.find(s => s.id === loggedStudent.id) || loggedStudent; loggedStudent = st;
+      const st = isAdminPreviewingStudent
+        ? (state.students.find(s => s.id === loggedStudent.id) || loggedStudent)
+        : loggedStudent;
+      loggedStudent = st;
       const isArch = isBatchArchived(st.batchId);
-      document.getElementById('student-header-name').textContent = `${st.name} (${st.id})`;
-      document.getElementById('student-archived-banner').innerHTML = isArch
-        ? `<div class="rounded-2xl bg-amber-50 border border-amber-300 text-amber-950 p-4 text-sm font-bold">এই ব্যাচটি সম্পন্ন/আর্কাইভ করা হয়েছে। আপনার সকল পূর্ববর্তী রেকর্ড সুরক্ষিত আছে।</div>` : '';
+      document.getElementById('student-header-name').textContent = `${st.name} (${st.id})${isAdminPreviewingStudent ? ' • প্রিভিউ' : ''}`;
+      const previewBanner = isAdminPreviewingStudent
+        ? `<div class="rounded-2xl bg-indigo-50 border border-indigo-200 text-indigo-950 p-3.5 text-xs sm:text-sm font-bold flex flex-wrap items-center justify-between gap-2 mb-2"><span><i data-lucide="eye" class="w-4 h-4 inline mr-1"></i> অ্যাডমিন প্রিভিউ মোড — আপনি শিক্ষার্থী "${safeText(st.name)}"-এর পোর্টাল দেখছেন।</span><button onclick="logoutStudent()" class="px-3 py-1 rounded-lg bg-indigo-700 text-white text-xs font-bold">অ্যাডমিন প্যানেলে ফিরুন</button></div>`
+        : '';
+      document.getElementById('student-archived-banner').innerHTML = previewBanner + (isArch
+        ? `<div class="rounded-2xl bg-amber-50 border border-amber-300 text-amber-950 p-4 text-sm font-bold">এই ব্যাচটি সম্পন্ন/আর্কাইভ করা হয়েছে। আপনার সকল পূর্ববর্তী রেকর্ড সুরক্ষিত আছে।</div>` : '');
       document.getElementById('student-profile-card').innerHTML = `<div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4"><div class="flex items-center gap-4">${st.photo ? `<img src="${st.photo}" class="w-16 h-16 rounded-2xl object-cover border-2 border-white/40" />` : `<div class="w-16 h-16 rounded-2xl bg-white text-bmDeep font-extrabold text-2xl flex items-center justify-center">${safeText((st.name || '?').slice(0, 1))}</div>`}<div><span class="px-2.5 py-0.5 rounded-full bg-white/15 text-xs font-bold font-inter">${safeText(st.id)} • HSC Only</span><h2 class="text-2xl font-extrabold mt-1">${safeText(st.name)}</h2><p class="text-sm text-rose-100">${safeText(st.college)} • ${safeText(getBatchName(st.batchId))}</p></div></div><div class="text-xs sm:text-sm text-rose-100 sm:text-right"><p>মাসিক ফি: <strong class="text-white">${fmtTk(st.monthlyFee)}</strong></p><p>মোবাইল: <strong class="text-white font-inter">${safeText(st.phone)}</strong></p></div></div>`;
 
-      let attT = 0, attP = 0; const attLog = [];
-      state.attendance.forEach(a => { const v = a.records?.[st.id]; if (v) { attT++; if (v === 'P' || v === 'L') attP++; attLog.push({ date: a.date, batchId: a.batchId, status: v }); } });
-      attLog.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      // Use isolated studentPortalData (loaded securely from studentPortals/{uid})
+      const attLog = [...studentPortalData.attendance].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      const attT = attLog.length;
+      const attP = attLog.filter(a => a.status === 'P' || a.status === 'L').length;
       const attPct = attT > 0 ? Math.round((attP / attT) * 100) : 0;
-      const myMarks = state.examMarks.filter(m => m.studentId === st.id);
+
+      const myResults = [...studentPortalData.results]
+        .filter(r => r.published !== false)
+        .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
       let latestRank = '—';
-      if (myMarks.length) {
-        const latest = myMarks[myMarks.length - 1];
-        const all = state.examMarks.filter(m => m.examId === latest.examId).sort((a, b) => Number(b.marks) - Number(a.marks));
-        let rank = 1;
-        for (let i = 0; i < all.length; i++) {
-          if (i > 0 && Number(all[i].marks) < Number(all[i - 1].marks)) rank = i + 1;
-          if (all[i].studentId === st.id) { latestRank = `${toBn(rank)}/${toBn(all.length)}`; break; }
-        }
+      if (myResults.length) {
+        const lr = myResults[0];
+        latestRank = lr.rank && lr.totalStudents ? `${toBn(lr.rank)}/${toBn(lr.totalStudents)}` : '—';
       }
-      const myPays = state.payments.filter(p => p.studentId === st.id);
+
+      const myPays = [...studentPortalData.payments].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
       const totalPaid = myPays.reduce((s, p) => s + Number(p.amount || 0), 0);
       const paidMonth = myPays.filter(p => p.month === currentMonth()).reduce((s, p) => s + Number(p.amount || 0) + Number(p.discount || 0), 0);
       const dueAmt = Math.max(0, Number(st.monthlyFee || 0) - paidMonth);
 
       document.getElementById('student-kpi-grid').innerHTML = `
-        <div class="bg-white rounded-2xl p-4 shadow-sm border"><p class="text-xs text-gray-500 font-semibold">উপস্থিতি</p><p class="text-2xl font-extrabold text-emerald-700 mt-1 font-inter">${attPct}%</p></div>
+        <div class="bg-white rounded-2xl p-4 shadow-sm border"><p class="text-xs text-gray-500 font-semibold">উপস্থিতি</p><p class="text-2xl font-extrabold text-emerald-700 mt-1 font-inter">${attPct}%</p><p class="text-[11px] text-gray-400">${toBn(attP)}/${toBn(attT)} ক্লাস</p></div>
         <div class="bg-white rounded-2xl p-4 shadow-sm border"><p class="text-xs text-gray-500 font-semibold">মোট পরিশোধিত</p><p class="text-2xl font-extrabold text-bmDeep mt-1">${fmtTk(totalPaid)}</p></div>
         <div class="bg-white rounded-2xl p-4 shadow-sm border"><p class="text-xs text-gray-500 font-semibold">চলতি মাসের বকেয়া</p><p class="text-2xl font-extrabold ${dueAmt > 0 ? 'text-bmCrimson' : 'text-emerald-700'} mt-1">${fmtTk(dueAmt)}</p></div>
         <div class="bg-white rounded-2xl p-4 shadow-sm border"><p class="text-xs text-gray-500 font-semibold">সর্বশেষ মেধাক্রম</p><p class="text-2xl font-extrabold text-bmDeep mt-1">${latestRank}</p></div>`;
@@ -1500,7 +2014,7 @@
       const anyCls = todayCls || state.routines.find(r => r.batchId === st.batchId);
       const ov = state.overrides.find(o => o.date === todayStr() && (o.batchId === 'ALL' || o.batchId === st.batchId));
       document.getElementById('student-next-class-card').innerHTML = (!isArch && (anyCls || ov))
-        ? `<div class="bg-gradient-to-r from-bmDeep to-bmCrimson text-white rounded-2xl p-4 flex flex-col sm:flex-row justify-between gap-2"><div><span class="px-2.5 py-0.5 rounded-full bg-bmGold text-bmDark text-xs font-extrabold">${ov ? ov.type : (todayCls ? 'আজকের ক্লাস' : 'পরবর্তী ক্লাস')}</span><h3 class="text-lg font-extrabold mt-1">${ov ? safeText(ov.reason) : `${safeText(anyCls.subject)} — ${anyCls.day}বার`}</h3></div><button onclick="switchStudentTab('routine')" class="px-4 py-2 rounded-xl bg-white text-bmDeep text-xs font-bold self-start">রুটিন দেখুন</button></div>` : '';
+        ? `<div class="bg-gradient-to-r from-bmDeep to-bmCrimson text-white rounded-2xl p-4 flex flex-col sm:flex-row justify-between gap-2"><div><span class="px-2.5 py-0.5 rounded-full bg-bmGold text-bmDark text-xs font-extrabold">${ov ? safeText(ov.type) : (todayCls ? 'আজকের ক্লাস' : 'পরবর্তী ক্লাস')}</span><h3 class="text-lg font-extrabold mt-1">${ov ? safeText(ov.reason) : `${safeText(anyCls.subject)} — ${anyCls.day}বার (${fmtTime12(anyCls.startTime)})`}</h3></div><button onclick="switchStudentTab('routine')" class="px-4 py-2 rounded-xl bg-white text-bmDeep text-xs font-bold self-start">রুটিন দেখুন</button></div>` : '';
 
       document.querySelectorAll('.st-tab-btn').forEach(b => {
         const active = b.dataset.stTab === studentTab;
@@ -1510,39 +2024,65 @@
       const body = document.getElementById('student-tab-content');
       if (studentTab === 'routine') {
         const actIds = activeBatches().map(b => b.id);
-        const list = state.routines.filter(r => window.stShowAllRoutine ? actIds.includes(r.batchId) : r.batchId === st.batchId).sort((a, b) => DAYS.indexOf(a.day) - DAYS.indexOf(b.day));
+        const list = state.routines.filter(r => window.stShowAllRoutine ? actIds.includes(r.batchId) : r.batchId === st.batchId).sort((a, b) => DAYS.indexOf(a.day) - DAYS.indexOf(b.day) || (a.startTime || '').localeCompare(b.startTime || ''));
         body.innerHTML = `<div class="flex flex-wrap justify-between items-center gap-2 mb-4"><h3 class="text-lg font-extrabold text-bmDeep">${window.stShowAllRoutine ? 'সকল সক্রিয় ব্যাচের রুটিন' : 'আমার ক্লাস রুটিন'}</h3><div class="flex gap-2"><button onclick="window.stShowAllRoutine=!window.stShowAllRoutine; renderStudentPortal();" class="px-3 py-1.5 rounded-lg border border-bmDeep text-bmDeep text-xs font-bold">${window.stShowAllRoutine ? 'শুধু আমার ব্যাচ' : 'সব সক্রিয় ব্যাচ'}</button><button onclick="printWeeklyRoutine('${window.stShowAllRoutine ? 'ALL' : st.batchId}')" class="px-3 py-1.5 rounded-lg bg-bmDeep text-white text-xs font-bold">প্রিন্ট / PDF</button></div></div><div class="grid grid-cols-1 md:grid-cols-3 gap-4">${list.map(r => `<div class="p-4 rounded-2xl border bg-bmSurface/60"><div class="flex justify-between mb-1"><span class="px-2 py-0.5 rounded-full bg-bmDeep text-white text-xs font-bold">${r.day}বার</span><span class="text-xs font-bold text-bmCrimson font-inter">${fmtTime12(r.startTime)}-${fmtTime12(r.endTime)}</span></div><h4 class="font-bold text-bmDeep">${safeText(r.subject)}</h4><p class="text-xs text-gray-600">${safeText(getBatchName(r.batchId))} • ${safeText(r.room || '')}</p></div>`).join('') || emptyStateHtml('calendar-off', 'কোনো ক্লাস রুটিন পাওয়া যায়নি')}</div>`;
       } else if (studentTab === 'attendance') {
         body.innerHTML = `<h3 class="text-lg font-extrabold text-bmDeep mb-3">হাজিরা লগ</h3><div class="overflow-x-auto"><table class="w-full text-sm text-left"><thead class="bg-rose-50 text-bmText"><tr><th class="p-3">তারিখ</th><th class="p-3">ব্যাচ</th><th class="p-3">অবস্থা</th></tr></thead><tbody class="divide-y">${attLog.map(l => `<tr><td class="p-3 font-inter">${safeText(l.date)}</td><td class="p-3 text-xs">${safeText(getBatchName(l.batchId))}</td><td class="p-3"><span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${l.status === 'P' ? 'bg-emerald-100 text-emerald-800' : l.status === 'L' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800'}">${l.status === 'P' ? 'উপস্থিত' : l.status === 'L' ? 'বিলম্বে' : 'অনুপস্থিত'}</span></td></tr>`).join('') || '<tr><td colspan="3" class="p-4 text-center text-gray-500">কোনো হাজিরার তথ্য নেই।</td></tr>'}</tbody></table></div>`;
       } else if (studentTab === 'results') {
-        body.innerHTML = `<h3 class="text-lg font-extrabold text-bmDeep mb-3">রেজাল্ট ও মেধা তালিকা</h3><div class="overflow-x-auto"><table class="w-full text-sm text-left"><thead class="bg-rose-50 text-bmText"><tr><th class="p-3">পরীক্ষা</th><th class="p-3">নম্বর</th><th class="p-3">গ্রেড</th><th class="p-3">মেধাক্রম</th></tr></thead><tbody class="divide-y">${myMarks.map(mk => {
-          const ex = state.exams.find(e => e.id === mk.examId); if (!ex || ex.published === false) return '';
-          const total = Number(ex.totalMarks) || 100; const pct = Math.round((Number(mk.marks) / total) * 100);
-          const all = state.examMarks.filter(r => r.examId === ex.id).sort((a, b) => Number(b.marks) - Number(a.marks));
-          let rank = 1; for (let i = 0; i < all.length; i++) { if (i > 0 && Number(all[i].marks) < Number(all[i - 1].marks)) rank = i + 1; if (all[i].studentId === st.id) break; }
-          return `<tr><td class="p-3 font-bold">${safeText(ex.title)}</td><td class="p-3 font-inter font-bold">${mk.marks}/${total}</td><td class="p-3"><span class="px-2 py-0.5 rounded bg-bmMaroon/10 text-bmText font-bold text-xs">${getGrade(pct)}</span></td><td class="p-3 font-bold">${toBn(rank)}/${toBn(all.length)}</td></tr>`;
-        }).join('') || '<tr><td colspan="4" class="p-4 text-center text-gray-500">কোনো প্রকাশিত রেজাল্ট নেই।</td></tr>'}</tbody></table></div>`;
+        body.innerHTML = `<h3 class="text-lg font-extrabold text-bmDeep mb-3">রেজাল্ট ও মেধা তালিকা</h3><div class="overflow-x-auto"><table class="w-full text-sm text-left"><thead class="bg-rose-50 text-bmText"><tr><th class="p-3">পরীক্ষা</th><th class="p-3">তারিখ</th><th class="p-3">নম্বর</th><th class="p-3">গ্রেড</th><th class="p-3">মেধাক্রম</th></tr></thead><tbody class="divide-y">${myResults.map(r => {
+          const total = Number(r.totalMarks) || 100;
+          const pct = typeof r.pct === 'number' ? r.pct : Math.round((Number(r.marks || 0) / total) * 100);
+          return `<tr><td class="p-3 font-bold">${safeText(r.title || r.examId)}</td><td class="p-3 text-xs font-inter text-gray-500">${safeText(r.date || '')}</td><td class="p-3 font-inter font-bold">${safeText(r.marks)}/${total}</td><td class="p-3"><span class="px-2 py-0.5 rounded bg-bmMaroon/10 text-bmText font-bold text-xs">${safeText(r.grade || getGrade(pct))}</span></td><td class="p-3 font-bold">${r.rank && r.totalStudents ? `${toBn(r.rank)}/${toBn(r.totalStudents)}` : '—'}</td></tr>`;
+        }).join('') || '<tr><td colspan="5" class="p-4 text-center text-gray-500">কোনো প্রকাশিত রেজাল্ট নেই।</td></tr>'}</tbody></table></div>`;
       } else if (studentTab === 'payments') {
-        body.innerHTML = `<h3 class="text-lg font-extrabold text-bmDeep mb-3">পেমেন্ট ও ডিজিটাল রসিদ</h3><div class="overflow-x-auto"><table class="w-full text-sm text-left"><thead class="bg-rose-50 text-bmText"><tr><th class="p-3">মাস</th><th class="p-3">পরিশোধিত</th><th class="p-3">ছাড়</th><th class="p-3">মাধ্যম</th><th class="p-3">রসিদ</th></tr></thead><tbody class="divide-y">${myPays.map(p => `<tr><td class="p-3 font-inter">${safeText(p.month)}</td><td class="p-3 font-bold text-emerald-700">${fmtTk(p.amount)}</td><td class="p-3">${fmtTk(p.discount || 0)}</td><td class="p-3">${safeText(p.method)}</td><td class="p-3"><button onclick="printReceipt('${p.id}')" class="px-2.5 py-1 rounded bg-bmDeep text-white text-xs font-bold">রসিদ</button></td></tr>`).join('') || '<tr><td colspan="5" class="p-4 text-center text-gray-500">কোনো পেমেন্ট রেকর্ড নেই।</td></tr>'}</tbody></table></div>`;
+        body.innerHTML = `<h3 class="text-lg font-extrabold text-bmDeep mb-3">পেমেন্ট ও ডিজিটাল রসিদ</h3><div class="overflow-x-auto"><table class="w-full text-sm text-left"><thead class="bg-rose-50 text-bmText"><tr><th class="p-3">মাস</th><th class="p-3">তারিখ</th><th class="p-3">পরিশোধিত</th><th class="p-3">ছাড়</th><th class="p-3">মাধ্যম</th><th class="p-3">রসিদ</th></tr></thead><tbody class="divide-y">${myPays.map(p => `<tr><td class="p-3 font-inter">${safeText(p.month)}</td><td class="p-3 text-xs font-inter text-gray-500">${safeText(p.date || '')}</td><td class="p-3 font-bold text-emerald-700">${fmtTk(p.amount)}</td><td class="p-3">${fmtTk(p.discount || 0)}</td><td class="p-3">${safeText(p.method)}</td><td class="p-3"><button onclick="printReceipt('${p.id}')" class="px-2.5 py-1 rounded bg-bmDeep text-white text-xs font-bold">রসিদ</button></td></tr>`).join('') || '<tr><td colspan="6" class="p-4 text-center text-gray-500">কোনো পেমেন্ট রেকর্ড নেই।</td></tr>'}</tbody></table></div>`;
       } else if (studentTab === 'notices') {
         const myNot = state.notices.filter(n => !n.target || n.target === 'ALL' || n.target === st.batchId);
         const mySheets = state.lectureSheets.filter(l => !l.target || l.target === 'ALL' || l.target === st.batchId);
         body.innerHTML = `<div class="space-y-6"><div><h3 class="text-lg font-extrabold text-bmDeep mb-3">নোটিশ</h3><div class="grid grid-cols-1 md:grid-cols-2 gap-3">${myNot.map(n => `<div class="p-4 rounded-xl border bg-rose-50/40"><h4 class="font-bold text-bmDeep">${safeText(n.title)}</h4><p class="text-sm text-gray-600 mt-1">${safeText(n.body)}</p></div>`).join('') || emptyStateHtml('bell-off', 'কোনো নোটিশ নেই')}</div></div><div><h3 class="text-lg font-extrabold text-bmDeep mb-3">লেকচারশীট</h3><div class="grid grid-cols-1 md:grid-cols-2 gap-3">${mySheets.map(l => `<div class="p-4 rounded-xl border bg-white"><h4 class="font-bold text-bmDeep">${safeText(l.title)}</h4><p class="text-xs text-gray-600 mt-1">${safeText(l.description || '')}</p>${l.link ? `<a href="${safeText(l.link)}" target="_blank" class="inline-block mt-2 text-xs font-bold text-bmCrimson underline">লিংক খুলুন</a>` : ''}</div>`).join('') || emptyStateHtml('file-x', 'কোনো লেকচারশীট নেই')}</div></div></div>`;
       } else if (studentTab === 'pin') {
-        body.innerHTML = `<h3 class="text-lg font-extrabold text-bmDeep mb-3">পিন পরিবর্তন</h3><form onsubmit="handleChangePin(event)" class="max-w-sm space-y-3"><input type="password" id="cp-old" required placeholder="বর্তমান পিন" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" /><input type="password" id="cp-new" required minlength="4" placeholder="নতুন পিন" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" /><button type="submit" class="px-5 py-2.5 rounded-xl bg-bmCrimson text-white font-bold text-sm">আপডেট</button></form>`;
+        if (isAdminPreviewingStudent) {
+          body.innerHTML = `<div class="p-4 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-950">অ্যাডমিন প্রিভিউ মোডে পাসওয়ার্ড পরিবর্তন করা যাবে না। পাসওয়ার্ড রিসেট করতে অ্যাডমিন প্যানেলের <strong>শিক্ষার্থী ব্যবস্থাপনা → পোর্টাল</strong> বাটন ব্যবহার করুন।</div>`;
+        } else {
+          body.innerHTML = `<h3 class="text-lg font-extrabold text-bmDeep mb-3">পাসওয়ার্ড পরিবর্তন</h3><form onsubmit="handleChangePin(event)" class="max-w-sm space-y-3"><input type="password" id="cp-old" required minlength="6" placeholder="বর্তমান পাসওয়ার্ড" class="w-full px-3.5 py-2.5 rounded-xl border text-sm font-inter" /><input type="password" id="cp-new" required minlength="6" placeholder="নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)" class="w-full px-3.5 py-2.5 rounded-xl border text-sm font-inter" /><input type="password" id="cp-confirm" required minlength="6" placeholder="নতুন পাসওয়ার্ড আবার লিখুন" class="w-full px-3.5 py-2.5 rounded-xl border text-sm font-inter" /><button id="cp-submit" type="submit" class="px-5 py-2.5 rounded-xl bg-bmCrimson text-white font-bold text-sm">পাসওয়ার্ড আপডেট করুন</button></form><p class="text-xs text-gray-500 mt-3">পাসওয়ার্ডটি Firebase Authentication-এ নিরাপদভাবে এনক্রিপ্টেড থাকে।</p>`;
+        }
       }
       lucide.createIcons();
     };
     window.handleChangePin = async (e) => {
       e.preventDefault();
-      if (String(loggedStudent.pin) !== document.getElementById('cp-old').value.trim()) { showToast('বর্তমান পিন ভুল!', 'error'); return; }
-      const u = { ...loggedStudent, pin: document.getElementById('cp-new').value.trim() };
-      await saveDoc('students', u); loggedStudent = u; e.target.reset(); showToast('পিন আপডেট হয়েছে!', 'success');
+      if (!currentStudentUser || !currentStudentUser.email) { showToast('সেশন পাওয়া যায়নি। আবার লগইন করুন।', 'error'); return; }
+      const oldPass = document.getElementById('cp-old').value;
+      const newPass = document.getElementById('cp-new').value;
+      const confirmPass = document.getElementById('cp-confirm').value;
+      if (newPass.length < 6) { showToast('নতুন পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।', 'error'); return; }
+      if (newPass !== confirmPass) { showToast('নতুন পাসওয়ার্ড দুটি মিলছে না!', 'error'); return; }
+      const btn = document.getElementById('cp-submit');
+      if (btn) btn.disabled = true;
+      try {
+        const cred = firebase.auth.EmailAuthProvider.credential(currentStudentUser.email, oldPass);
+        await currentStudentUser.reauthenticateWithCredential(cred);
+        await currentStudentUser.updatePassword(newPass);
+        e.target.reset();
+        showToast('পাসওয়ার্ড সফলভাবে পরিবর্তিত হয়েছে!', 'success');
+      } catch (err) {
+        const msg = err?.code === 'auth/wrong-password' || err?.code === 'auth/invalid-credential'
+          ? 'বর্তমান পাসওয়ার্ড ভুল!'
+          : err?.code === 'auth/weak-password'
+          ? 'পাসওয়ার্ড অন্তত ৬ অক্ষরের হতে হবে।'
+          : err?.code === 'auth/requires-recent-login'
+          ? 'নিরাপত্তার জন্য আবার লগআউট করে লগইন করুন।'
+          : `আপডেট ব্যর্থ হয়েছে (${err?.code || 'error'})`;
+        showToast(msg, 'error');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
     };
     window.printReceipt = (payId) => {
-      const p = state.payments.find(x => x.id === payId); if (!p) return;
-      const st = state.students.find(s => s.id === p.studentId);
-      openPrintModal('পেমেন্ট রসিদ - ব্যাচমেট', `<div class="border-2 border-bmDeep rounded-2xl p-6 max-w-lg mx-auto"><div class="text-center border-b-2 border-dashed pb-3 mb-3"><h2 class="text-3xl font-extrabold text-bmDeep">${safeText(state.settings.brandName)} <span class="text-xs align-middle bg-bmCrimson text-white px-2 py-0.5 rounded-full">HSC Only</span></h2><p class="text-xs font-bold text-bmCrimson mt-1">${safeText(state.settings.teacherName)} • ${safeText(state.settings.phoneDisplay)}</p></div><div class="flex justify-between text-xs font-bold mb-2"><span>রসিদ: ${safeText(p.receiptNo || p.id)}</span><span>তারিখ: ${safeText(p.date)}</span></div><div class="text-sm space-y-1 border-y py-3"><p><strong>শিক্ষার্থী:</strong> ${safeText(st?.name || p.studentId)} (${safeText(p.studentId)})</p><p><strong>ব্যাচ:</strong> ${safeText(getBatchName(p.batchId || st?.batchId))}</p><p><strong>মাস:</strong> ${safeText(p.month)} • <strong>মাধ্যম:</strong> ${safeText(p.method)} ${p.trxId ? `(${safeText(p.trxId)})` : ''}</p></div><div class="flex justify-between text-lg font-extrabold mt-3 text-bmDeep"><span>পরিশোধিত:</span><span class="text-emerald-700">${fmtTk(p.amount)}</span></div></div>`);
+      const list = (isStudentSignedIn() || isAdminPreviewingStudent) ? studentPortalData.payments : state.payments;
+      const p = list.find(x => x.id === payId); if (!p) return;
+      const st = (isStudentSignedIn() || isAdminPreviewingStudent) ? loggedStudent : state.students.find(s => s.id === p.studentId);
+      openPrintModal('পেমেন্ট রসিদ - ব্যাচমেট', `<div class="border-2 border-bmDeep rounded-2xl p-6 max-w-lg mx-auto print-card"><div class="text-center border-b-2 border-dashed pb-3 mb-3"><h2 class="text-3xl font-extrabold text-bmDeep">${safeText(state.settings.brandName)} <span class="text-xs align-middle bg-bmCrimson text-white px-2 py-0.5 rounded-full">HSC Only</span></h2><p class="text-xs font-bold text-bmCrimson mt-1">${safeText(state.settings.teacherName)} • ${safeText(state.settings.phoneDisplay)}</p></div><div class="flex justify-between text-xs font-bold mb-2"><span>রসিদ: ${safeText(p.receiptNo || p.id)}</span><span>তারিখ: ${safeText(p.date)}</span></div><div class="text-sm space-y-1 border-y py-3"><p><strong>শিক্ষার্থী:</strong> ${safeText(st?.name || p.studentId)} (${safeText(p.studentId)})</p><p><strong>ব্যাচ:</strong> ${safeText(getBatchName(p.batchId || st?.batchId))}</p><p><strong>মাস:</strong> ${safeText(p.month)} • <strong>মাধ্যম:</strong> ${safeText(p.method)} ${p.trxId ? `(${safeText(p.trxId)})` : ''}</p>${Number(p.discount || 0) > 0 ? `<p><strong>ছাড়:</strong> ${fmtTk(p.discount)}</p>` : ''}</div><div class="flex justify-between text-lg font-extrabold mt-3 text-bmDeep"><span>পরিশোধিত:</span><span class="text-emerald-700">${fmtTk(p.amount)}</span></div></div>`);
     };
     window.printIdCard = (stId) => {
       const st = state.students.find(s => s.id === stId); if (!st) return;
@@ -1584,6 +2124,7 @@
       const errBox = document.getElementById('ad-login-error');
       if (errBox) { errBox.classList.add('hidden'); errBox.textContent = ''; }
       if (btn) { btn.disabled = true; btn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> যাচাই করা হচ্ছে...'; lucide.createIcons(); }
+      authLoginInFlight = 'admin';
       try {
         await auth.setPersistence(
           remember
@@ -1615,6 +2156,7 @@
         };
         showAdminLoginError(msgMap[err?.code] || `লগইন ব্যর্থ হয়েছে (${err?.code || 'unknown'})`);
       } finally {
+        authLoginInFlight = null;
         if (btn) { btn.disabled = false; btn.innerHTML = '<i data-lucide="shield-check" class="w-4 h-4"></i> এডমিন ড্যাশবোর্ডে প্রবেশ'; lucide.createIcons(); }
       }
     };
@@ -1691,36 +2233,240 @@
     window.openApproveAdmModal = (admId) => {
       const a = state.admissions.find(x => x.id === admId); if (!a) return;
       document.getElementById('generic-modal-title').textContent = 'আবেদন অনুমোদন করুন';
-      document.getElementById('generic-modal-body').innerHTML = `<form onsubmit="confirmApproveAdm(event,'${admId}')" class="space-y-3"><p class="text-sm"><strong>${safeText(a.name)}</strong> (${safeText(a.college)})</p><div class="grid grid-cols-2 gap-2"><input id="ap-id" value="BM-${101 + state.students.length}" required class="px-3 py-2 rounded-xl border text-sm font-inter" /><input id="ap-pin" value="${Math.floor(1000 + Math.random() * 9000)}" required class="px-3 py-2 rounded-xl border text-sm font-inter" /></div><div class="grid grid-cols-2 gap-2"><select id="ap-batch" class="px-3 py-2 rounded-xl border text-sm bg-white">${activeBatches().map(b => `<option value="${b.id}" ${b.id === a.batchId ? 'selected' : ''}>${safeText(b.name)}</option>`).join('')}</select><input type="number" id="ap-fee" value="${getBatch(a.batchId)?.monthlyFee || 0}" class="px-3 py-2 rounded-xl border text-sm" /></div><button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-700 text-white font-bold text-sm">অনুমোদন</button></form>`;
+      document.getElementById('generic-modal-body').innerHTML = `<form onsubmit="confirmApproveAdm(event,'${admId}')" class="space-y-3"><p class="text-sm"><strong>${safeText(a.name)}</strong> (${safeText(a.college)})</p><div class="grid grid-cols-2 gap-2"><div><label class="text-[11px] font-bold text-gray-600">স্টুডেন্ট আইডি *</label><input id="ap-id" value="BM-${101 + state.students.length}" required class="w-full px-3 py-2 rounded-xl border text-sm font-inter uppercase" /></div><div><label class="text-[11px] font-bold text-gray-600">পোর্টাল পাসওয়ার্ড (৬+ অক্ষর) *</label><input id="ap-pin" value="${generateStrongPin()}" minlength="6" required class="w-full px-3 py-2 rounded-xl border text-sm font-inter" /></div></div><div class="grid grid-cols-2 gap-2"><select id="ap-batch" class="px-3 py-2 rounded-xl border text-sm bg-white">${activeBatches().map(b => `<option value="${b.id}" ${b.id === a.batchId ? 'selected' : ''}>${safeText(b.name)}</option>`).join('')}</select><input type="number" id="ap-fee" value="${getBatch(a.batchId)?.monthlyFee || 0}" class="px-3 py-2 rounded-xl border text-sm" placeholder="মাসিক ফি" /></div><label class="flex items-center gap-2 text-xs font-semibold text-emerald-900 bg-emerald-50 border border-emerald-200 p-2.5 rounded-xl cursor-pointer"><input type="checkbox" id="ap-create-auth" checked class="accent-emerald-700" /> অনুমোদনের সাথে সাথে স্টুডেন্ট পোর্টাল লগইন চালু করুন</label><button id="ap-submit" type="submit" class="w-full py-2.5 rounded-xl bg-emerald-700 text-white font-bold text-sm">অনুমোদন করুন</button></form>`;
       openModal('generic-modal');
     };
     window.confirmApproveAdm = async (e, admId) => {
       e.preventDefault(); const a = state.admissions.find(x => x.id === admId); if (!a) return;
-      const st = { id: document.getElementById('ap-id').value.trim().toUpperCase(), pin: document.getElementById('ap-pin').value.trim(), name: a.name, college: a.college, phone: a.phone, guardianPhone: a.guardianPhone || '', batchId: document.getElementById('ap-batch').value, monthlyFee: Number(document.getElementById('ap-fee').value || 0), admissionDate: todayStr(), status: 'Active', previousBatches: [] };
-      await saveDoc('students', st); await saveDoc('admissions', { ...a, status: 'approved' });
-      closeModal('generic-modal'); renderAdminNav(); renderAdminTab(); showToast(`অনুমোদিত! আইডি: ${st.id}, পিন: ${st.pin}`, 'success');
+      const newId = document.getElementById('ap-id').value.trim().toUpperCase();
+      if (state.students.some(x => x.id === newId)) { showToast('এই স্টুডেন্ট আইডিটি আগেই ব্যবহৃত হয়েছে! অন্য আইডি দিন।', 'error'); return; }
+      const initPass = document.getElementById('ap-pin').value.trim();
+      const createAuth = document.getElementById('ap-create-auth').checked;
+      const btn = document.getElementById('ap-submit');
+      if (btn) btn.disabled = true;
+      const st = { id: newId, name: a.name, college: a.college, phone: a.phone, guardianPhone: a.guardianPhone || '', batchId: document.getElementById('ap-batch').value, monthlyFee: Number(document.getElementById('ap-fee').value || 0), admissionDate: todayStr(), status: 'Active', previousBatches: [] };
+      try {
+        await saveDoc('students', st);
+        await saveDoc('admissions', { ...a, status: 'approved' });
+        if (createAuth) {
+          const res = await provisionStudentPortalAccount(st, initPass);
+          renderAdminNav(); renderAdminTab();
+          showCredentialsModal(res.student, res.password, 'নতুন ভর্তি অনুমোদিত ও পোর্টাল চালু হয়েছে!');
+        } else {
+          closeModal('generic-modal'); renderAdminNav(); renderAdminTab();
+          showToast(`অনুমোদিত! আইডি: ${st.id}`, 'success');
+        }
+      } catch (err) {
+        showToast(`পোর্টাল লগইন তৈরিতে সমস্যা হয়েছে: ${err?.code || err?.message}। পরে শিক্ষার্থীর "পোর্টাল" বাটন থেকে চালু করুন।`, 'warning');
+        closeModal('generic-modal'); renderAdminNav(); renderAdminTab();
+      } finally {
+        if (btn) btn.disabled = false;
+      }
     };
 
     function renderAdminStudents(el) {
       const q = studentSearch.toLowerCase();
       const filtered = state.students.filter(s => studentBatchFilter === 'ALL' ? true : s.batchId === studentBatchFilter).filter(s => !q || (s.name || '').toLowerCase().includes(q) || (s.id || '').toLowerCase().includes(q) || (s.phone || '').includes(q));
-      el.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-3"><div class="flex flex-wrap gap-2 items-center"><input type="text" value="${safeText(studentSearch)}" oninput="studentSearch=this.value; renderAdminTab();" placeholder="নাম, আইডি বা ফোন..." class="px-3 py-2 rounded-xl border text-sm bg-white w-48" /><select onchange="studentBatchFilter=this.value; renderAdminTab();" class="px-3 py-2 rounded-xl border text-sm bg-white font-semibold"><option value="ALL">সকল ব্যাচ (${state.students.length})</option>${state.batches.map(b => `<option value="${b.id}" ${studentBatchFilter === b.id ? 'selected' : ''}>${safeText(b.name)}</option>`).join('')}</select>${selectedStudentIds.size > 0 ? `<button onclick="openTransferModal('', [...selectedStudentIds])" class="px-3 py-2 rounded-xl bg-blue-700 text-white text-xs font-bold">ব্যাচ ট্রান্সফার (${selectedStudentIds.size})</button>` : ''}</div><button onclick="openStudentForm()" class="px-4 py-2 rounded-xl bg-bmCrimson text-white text-xs font-bold shadow">+ নতুন শিক্ষার্থী</button></div>
-      <div class="bg-white rounded-2xl border shadow-sm overflow-x-auto"><table class="w-full text-sm text-left"><thead class="bg-rose-50 text-bmText"><tr><th class="p-3 w-8"><input type="checkbox" onchange="toggleAllSt(this.checked)" /></th><th class="p-3">আইডি</th><th class="p-3">নাম ও কলেজ</th><th class="p-3">ব্যাচ</th><th class="p-3">অ্যাকশন</th></tr></thead><tbody class="divide-y">${filtered.map(s => `<tr><td class="p-3"><input type="checkbox" ${selectedStudentIds.has(s.id) ? 'checked' : ''} onchange="toggleOneSt('${s.id}', this.checked)" /></td><td class="p-3 font-inter font-bold">${safeText(s.id)}</td><td class="p-3"><div class="font-bold text-bmDeep">${safeText(s.name)}</div><div class="text-xs text-gray-500">${safeText(s.college)} • ${safeText(s.phone)}</div></td><td class="p-3 text-xs">${safeText(getBatchName(s.batchId))}</td><td class="p-3 flex flex-wrap gap-1"><button onclick="openStudentForm('${s.id}')" class="px-2 py-1 rounded bg-bmSurface text-bmDeep text-xs font-bold">এডিট</button><button onclick="openTransferModal('${s.batchId}',['${s.id}'])" class="px-2 py-1 rounded bg-blue-50 text-blue-800 text-xs font-bold">ট্রান্সফার</button><button onclick="printIdCard('${s.id}')" class="px-2 py-1 rounded bg-rose-50 text-bmDeep text-xs font-bold">ID</button><button onclick="deleteDocConfirm('students','${s.id}','শিক্ষার্থী')" class="px-2 py-1 rounded bg-rose-100 text-rose-800 text-xs font-bold">মুছুন</button></td></tr>`).join('') || '<tr><td colspan="5" class="p-8 text-center text-gray-500">কোনো শিক্ষার্থী নেই।</td></tr>'}</tbody></table></div>`;
+      const enabledCnt = state.students.filter(s => s.authUid && s.portalActive !== false).length;
+      el.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-3"><div class="flex flex-wrap gap-2 items-center"><input type="text" value="${safeText(studentSearch)}" oninput="studentSearch=this.value; renderAdminTab();" placeholder="নাম, আইডি বা ফোন..." class="px-3 py-2 rounded-xl border text-sm bg-white w-48" /><select onchange="studentBatchFilter=this.value; renderAdminTab();" class="px-3 py-2 rounded-xl border text-sm bg-white font-semibold"><option value="ALL">সকল ব্যাচ (${state.students.length})</option>${state.batches.map(b => `<option value="${b.id}" ${studentBatchFilter === b.id ? 'selected' : ''}>${safeText(b.name)}</option>`).join('')}</select>${selectedStudentIds.size > 0 ? `<button onclick="openTransferModal('', [...selectedStudentIds])" class="px-3 py-2 rounded-xl bg-blue-700 text-white text-xs font-bold">ব্যাচ ট্রান্সফার (${selectedStudentIds.size})</button>` : ''}</div><div class="flex flex-wrap gap-2"><button onclick="syncAllStudentPortals()" class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow inline-flex items-center gap-1"><i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> সব পোর্টাল সিঙ্ক (${toBn(enabledCnt)})</button><button onclick="openStudentForm()" class="px-4 py-2 rounded-xl bg-bmCrimson text-white text-xs font-bold shadow">+ নতুন শিক্ষার্থী</button></div></div>
+      <div class="rounded-xl bg-emerald-50/80 border border-emerald-200 px-3.5 py-2.5 text-xs text-emerald-950"><strong>স্টুডেন্ট পোর্টাল চালু আছে: ${toBn(enabledCnt)}/${toBn(state.students.length)} জন।</strong> যেকোনো শিক্ষার্থীর <strong>পোর্টাল</strong> বাটনে ক্লিক করে আলাদা লগইন তৈরি, পাসওয়ার্ড রিসেট, সাময়িক বন্ধ/চালু বা ডাটা সিঙ্ক করুন।</div>
+      <div class="bg-white rounded-2xl border shadow-sm overflow-x-auto"><table class="w-full text-sm text-left"><thead class="bg-rose-50 text-bmText"><tr><th class="p-3 w-8"><input type="checkbox" onchange="toggleAllSt(this.checked)" /></th><th class="p-3">আইডি</th><th class="p-3">নাম ও কলেজ</th><th class="p-3">ব্যাচ</th><th class="p-3">পোর্টাল</th><th class="p-3">অ্যাকশন</th></tr></thead><tbody class="divide-y">${filtered.map(s => {
+        const badge = s.authUid
+          ? (s.portalActive !== false ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">চালু</span>' : '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">বন্ধ</span>')
+          : '<span class="px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 text-[11px] font-bold">নেই</span>';
+        return `<tr><td class="p-3"><input type="checkbox" ${selectedStudentIds.has(s.id) ? 'checked' : ''} onchange="toggleOneSt('${s.id}', this.checked)" /></td><td class="p-3 font-inter font-bold whitespace-nowrap">${safeText(s.id)}</td><td class="p-3"><div class="font-bold text-bmDeep">${safeText(s.name)}</div><div class="text-xs text-gray-500">${safeText(s.college)} • ${safeText(s.phone)}</div></td><td class="p-3 text-xs">${safeText(getBatchName(s.batchId))}</td><td class="p-3 whitespace-nowrap">${badge}</td><td class="p-3 flex flex-wrap gap-1"><button onclick="openStudentPortalModal('${s.id}')" class="px-2 py-1 rounded bg-emerald-700 text-white text-xs font-bold">পোর্টাল</button><button onclick="previewStudentPortal('${s.id}')" class="px-2 py-1 rounded bg-indigo-50 text-indigo-800 text-xs font-bold">প্রিভিউ</button><button onclick="openStudentForm('${s.id}')" class="px-2 py-1 rounded bg-bmSurface text-bmDeep text-xs font-bold">এডিট</button><button onclick="openTransferModal('${s.batchId}',['${s.id}'])" class="px-2 py-1 rounded bg-blue-50 text-blue-800 text-xs font-bold">ট্রান্সফার</button><button onclick="printIdCard('${s.id}')" class="px-2 py-1 rounded bg-rose-50 text-bmDeep text-xs font-bold">ID</button><button onclick="deleteDocConfirm('students','${s.id}','শিক্ষার্থী')" class="px-2 py-1 rounded bg-rose-100 text-rose-800 text-xs font-bold">মুছুন</button></td></tr>`;
+      }).join('') || '<tr><td colspan="6" class="p-8 text-center text-gray-500">কোনো শিক্ষার্থী নেই।</td></tr>'}</tbody></table></div>`;
     }
     window.toggleOneSt = (id, chk) => { if (chk) selectedStudentIds.add(id); else selectedStudentIds.delete(id); renderAdminTab(); };
     window.toggleAllSt = (chk) => { selectedStudentIds = new Set(chk ? state.students.map(s => s.id) : []); renderAdminTab(); };
+
+    window.showCredentialsModal = (st, password, heading = 'লগইন তথ্য প্রস্তুত!') => {
+      const siteUrl = 'https://dihan2140.github.io/batchmate-hsc/';
+      const msgText = `ব্যাচমেট (HSC Only) স্টুডেন্ট পোর্টাল লগইন তথ্য:\nনাম: ${st.name}\nশিক্ষার্থী আইডি: ${st.id}\nপাসওয়ার্ড: ${password}\nলিংক: ${siteUrl}\n\n(লগইন করে পাসওয়ার্ড পরিবর্তন করে নিতে পারবেন।)`;
+      const waPhone = String(st.phone || st.guardianPhone || '').replace(/\D/g, '');
+      window._lastCredMsg = msgText;
+      document.getElementById('generic-modal-title').textContent = heading;
+      document.getElementById('generic-modal-body').innerHTML = `<div class="space-y-4">
+        <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-1.5 text-sm">
+          <p><strong>শিক্ষার্থী:</strong> ${safeText(st.name)}</p>
+          <p><strong>স্টুডেন্ট আইডি:</strong> <code class="px-2 py-0.5 rounded bg-white border font-inter font-bold text-bmDeep">${safeText(st.id)}</code></p>
+          <p><strong>পাসওয়ার্ড:</strong> <code class="px-2 py-0.5 rounded bg-white border font-inter font-bold text-bmCrimson">${safeText(password)}</code></p>
+        </div>
+        <p class="text-xs text-amber-800 bg-amber-50 border border-amber-200 p-2.5 rounded-xl">নিরাপত্তার জন্য এই পাসওয়ার্ডটি ডাটাবেজে সেভ রাখা হয় না—তাই এখনই কপি করে রাখুন বা WhatsApp-এ শিক্ষার্থীকে পাঠিয়ে দিন।</p>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="copyText(window._lastCredMsg, 'লগইন তথ্য কপি হয়েছে!')" class="flex-1 py-2.5 rounded-xl bg-bmDeep text-white text-xs font-bold">কপি করুন</button>
+          ${waPhone ? `<a href="https://wa.me/88${waPhone}?text=${encodeURIComponent(msgText)}" target="_blank" class="flex-1 text-center py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">WhatsApp-এ পাঠান</a>` : ''}
+        </div>
+      </div>`;
+      openModal('generic-modal');
+    };
+
+    window.openStudentPortalModal = (stId) => {
+      const s = state.students.find(x => x.id === stId); if (!s) return;
+      const hasAuth = Boolean(s.authUid);
+      const isAct = hasAuth && s.portalActive !== false;
+      document.getElementById('generic-modal-title').textContent = `পোর্টাল ম্যানেজমেন্ট — ${s.id}`;
+      document.getElementById('generic-modal-body').innerHTML = `<div class="space-y-4">
+        <div class="p-3.5 rounded-xl bg-bmSurface border flex items-center justify-between gap-2">
+          <div><p class="font-bold text-bmDeep">${safeText(s.name)} (${safeText(s.id)})</p><p class="text-xs text-gray-600">${safeText(getBatchName(s.batchId))} • ${safeText(s.phone)}</p></div>
+          <span class="px-2.5 py-1 rounded-full text-xs font-bold ${hasAuth ? (isAct ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800') : 'bg-gray-200 text-gray-700'}">${hasAuth ? (isAct ? 'চালু' : 'বন্ধ') : 'অ্যাকাউন্ট নেই'}</span>
+        </div>
+        ${hasAuth ? `
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="toggleStudentPortalAccess('${s.id}')" class="py-2 rounded-xl ${isAct ? 'bg-amber-600' : 'bg-emerald-700'} text-white text-xs font-bold">${isAct ? 'অ্যাক্সেস সাময়িক বন্ধ' : 'অ্যাক্সেস পুনরায় চালু'}</button>
+            <button onclick="resyncSingleStudentPortalBtn('${s.id}')" class="py-2 rounded-xl bg-bmDeep text-white text-xs font-bold">ডাটা রি-সিঙ্ক করুন</button>
+          </div>
+          <form onsubmit="submitStudentPortalProvision(event,'${s.id}',true)" class="p-4 rounded-xl border border-rose-200 bg-rose-50/40 space-y-2.5">
+            <h4 class="font-bold text-sm text-bmDeep">নতুন পাসওয়ার্ড সেট / রিসেট করুন</h4>
+            <p class="text-[11px] text-gray-600">শিক্ষার্থী পাসওয়ার্ড ভুলে গেলে নতুন পাসওয়ার্ড দিলে পুরনো লগইন সঙ্গে সঙ্গে বাতিল হবে এবং শিক্ষার্থী একই আইডি (<strong>${safeText(s.id)}</strong>) দিয়ে প্রবেশ করতে পারবে।</p>
+            <input id="sp-pass" value="${generateStrongPin()}" minlength="6" required placeholder="নতুন পাসওয়ার্ড (৬+ অক্ষর)" class="w-full px-3 py-2 rounded-xl border text-sm font-inter bg-white" />
+            <button id="sp-submit" type="submit" class="w-full py-2.5 rounded-xl bg-bmCrimson text-white text-xs font-bold">নতুন পাসওয়ার্ড সক্রিয় করুন</button>
+          </form>
+        ` : `
+          <form onsubmit="submitStudentPortalProvision(event,'${s.id}',false)" class="p-4 rounded-xl border border-emerald-200 bg-emerald-50/40 space-y-2.5">
+            <h4 class="font-bold text-sm text-emerald-950">আলাদা স্টুডেন্ট লগইন তৈরি করুন</h4>
+            <p class="text-xs text-gray-700">শিক্ষার্থী <strong>${safeText(s.id)}</strong> আইডি এবং নিচের পাসওয়ার্ড দিয়ে ফোন থেকে নিজের হাজিরা, রেজাল্ট ও পেমেন্ট দেখতে পারবে। (আপনার অ্যাডমিন সেশন লগআউট হবে না।)</p>
+            <input id="sp-pass" value="${generateStrongPin()}" minlength="6" required placeholder="পাসওয়ার্ড (৬+ অক্ষর)" class="w-full px-3 py-2 rounded-xl border text-sm font-inter bg-white" />
+            <button id="sp-submit" type="submit" class="w-full py-2.5 rounded-xl bg-emerald-700 text-white text-xs font-bold">লগইন চালু ও ডাটা সিঙ্ক করুন</button>
+          </form>
+        `}
+      </div>`;
+      openModal('generic-modal');
+    };
+
+    window.submitStudentPortalProvision = async (e, stId, isReset) => {
+      e.preventDefault();
+      const s = state.students.find(x => x.id === stId); if (!s) return;
+      const pass = document.getElementById('sp-pass').value.trim();
+      const btn = document.getElementById('sp-submit');
+      if (btn) { btn.disabled = true; btn.textContent = 'প্রসেস হচ্ছে...'; }
+      try {
+        const res = await provisionStudentPortalAccount(s, pass, { isReset });
+        renderAdminTab();
+        showCredentialsModal(res.student, res.password, isReset ? 'নতুন পাসওয়ার্ড চালু হয়েছে!' : 'স্টুডেন্ট পোর্টাল চালু হয়েছে!');
+      } catch (err) {
+        const msg = err?.code === 'auth/weak-password'
+          ? 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে!'
+          : err?.code === 'auth/operation-not-allowed'
+          ? 'Firebase Console-এ Email/Password Sign-in চালু নেই!'
+          : `ব্যর্থ হয়েছে: ${err?.code || err?.message}`;
+        showToast(msg, 'error');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    };
+
+    window.toggleStudentPortalAccess = async (stId) => {
+      const s = state.students.find(x => x.id === stId); if (!s?.authUid) return;
+      const nextActive = s.portalActive === false;
+      const updated = { ...s, portalActive: nextActive };
+      await saveDoc('students', updated);
+      try {
+        await db.collection(PORTAL_DATA_COL).doc(s.authUid).set({ active: nextActive, updatedAt: new Date().toISOString() }, { merge: true });
+        await db.collection(PORTAL_DIR_COL).doc(s.id).set({ active: nextActive, updatedAt: new Date().toISOString() }, { merge: true });
+      } catch (err) { handleFirestoreError(err); }
+      closeModal('generic-modal'); renderAdminTab();
+      showToast(nextActive ? `${s.id}-এর পোর্টাল পুনরায় চালু হয়েছে!` : `${s.id}-এর পোর্টাল সাময়িক বন্ধ করা হয়েছে।`, 'info');
+    };
+
+    window.resyncSingleStudentPortalBtn = async (stId) => {
+      const s = state.students.find(x => x.id === stId); if (!s?.authUid) return;
+      setSyncStatus('saving');
+      try {
+        const cnt = await syncSingleStudentPortal(s, { includeSubcollections: true, cleanStale: true });
+        setSyncStatus('online');
+        showToast(`✅ ${s.id}-এর ${toBn(cnt)}টি রেকর্ড পোর্টালে সিঙ্ক হয়েছে!`, 'success');
+      } catch (err) {
+        handleFirestoreError(err);
+        showToast(`সিঙ্ক ব্যর্থ: ${err?.code || err?.message}`, 'error');
+      }
+    };
+
+    window.syncAllStudentPortals = async () => {
+      if (!isAdminSignedIn()) return;
+      const targets = state.students.filter(s => s.authUid);
+      if (!targets.length) { showToast('কোনো শিক্ষার্থীর পোর্টাল এখনো চালু করা হয়নি। আগে শিক্ষার্থীর "পোর্টাল" বাটন থেকে চালু করুন।', 'warning'); return; }
+      setSyncStatus('saving');
+      let totalOps = 0;
+      try {
+        for (const s of targets) {
+          totalOps += await syncSingleStudentPortal(s, { includeSubcollections: true, cleanStale: true });
+        }
+        setSyncStatus('online');
+        showToast(`✅ ${toBn(targets.length)} জন শিক্ষার্থীর মোট ${toBn(totalOps)}টি পোর্টাল রেকর্ড সিঙ্ক হয়েছে!`, 'success');
+      } catch (err) {
+        handleFirestoreError(err);
+        showToast(`বাল্ক সিঙ্ক ব্যর্থ: ${err?.code || err?.message}`, 'error');
+      }
+    };
+
+    window.previewStudentPortal = (stId) => {
+      const st = state.students.find(s => s.id === stId); if (!st) return;
+      isAdminPreviewingStudent = true;
+      loggedStudent = st;
+      studentPortalData.attendance = [];
+      state.attendance.forEach(a => {
+        const status = a.records?.[st.id];
+        if (status) studentPortalData.attendance.push({ id: a.id, date: a.date, batchId: a.batchId, status });
+      });
+      studentPortalData.payments = state.payments.filter(p => p.studentId === st.id);
+      studentPortalData.results = [];
+      state.exams.forEach(ex => {
+        if (ex.published === false) return;
+        const rankMap = computeExamRankingMap(ex.id);
+        const info = rankMap[st.id];
+        if (!info) return;
+        const totalMarks = Number(ex.totalMarks) || 100;
+        const pct = Math.round((info.marks / totalMarks) * 100);
+        studentPortalData.results.push({ id: ex.id, examId: ex.id, title: ex.title, batchId: ex.batchId, date: ex.date, totalMarks, marks: info.marks, pct, grade: getGrade(pct), rank: info.rank, totalStudents: info.totalStudents, published: true });
+      });
+      studentTab = 'routine';
+      showView('student');
+    };
+
     window.openStudentForm = (editId = '') => {
       const s = editId ? state.students.find(x => x.id === editId) : null;
       document.getElementById('generic-modal-title').textContent = s ? 'শিক্ষার্থী সম্পাদনা' : 'নতুন শিক্ষার্থী';
-      document.getElementById('generic-modal-body').innerHTML = `<form onsubmit="saveStudentForm(event,'${editId}')" class="space-y-3"><div class="grid grid-cols-2 gap-2"><input id="sf-id" value="${s ? safeText(s.id) : `BM-${101 + state.students.length}`}" ${s ? 'readonly' : ''} required class="px-3 py-2 rounded-xl border text-sm font-inter" /><input id="sf-pin" value="${s ? safeText(s.pin) : Math.floor(1000 + Math.random() * 9000)}" required class="px-3 py-2 rounded-xl border text-sm font-inter" /></div><div class="grid grid-cols-2 gap-2"><input id="sf-name" value="${safeText(s?.name || '')}" required placeholder="নাম *" class="px-3 py-2 rounded-xl border text-sm" /><input id="sf-col" value="${safeText(s?.college || '')}" required placeholder="কলেজ *" class="px-3 py-2 rounded-xl border text-sm" /><input id="sf-phone" value="${safeText(s?.phone || '')}" required placeholder="মোবাইল *" class="px-3 py-2 rounded-xl border text-sm" /><input id="sf-gphone" value="${safeText(s?.guardianPhone || '')}" placeholder="অভিভাবকের মোবাইল" class="px-3 py-2 rounded-xl border text-sm" /></div><div class="grid grid-cols-2 gap-2"><select id="sf-batch" class="px-3 py-2 rounded-xl border text-sm bg-white">${activeBatches().map(b => `<option value="${b.id}" ${s?.batchId === b.id ? 'selected' : ''}>${safeText(b.name)}</option>`).join('')}<option value="UNASSIGNED">ব্যাচবিহীন</option></select><input type="number" id="sf-fee" value="${s?.monthlyFee ?? 0}" class="px-3 py-2 rounded-xl border text-sm" placeholder="মাসিক ফি" /></div><input type="file" id="sf-photo" accept="image/*" class="text-xs" /><button type="submit" class="w-full py-2.5 rounded-xl bg-bmCrimson text-white font-bold text-sm">সংরক্ষণ</button></form>`;
+      document.getElementById('generic-modal-body').innerHTML = `<form onsubmit="saveStudentForm(event,'${editId}')" class="space-y-3">
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="text-[11px] font-bold text-gray-600">স্টুডেন্ট আইডি *</label><input id="sf-id" value="${s ? safeText(s.id) : `BM-${101 + state.students.length}`}" ${s ? 'readonly' : ''} required class="w-full px-3 py-2 rounded-xl border text-sm font-inter uppercase" /></div>
+          ${s ? `<div class="flex items-end"><p class="text-[11px] text-gray-500 bg-bmSurface p-2 rounded-xl border w-full">লগইন/পাসওয়ার্ড বদলাতে <strong>পোর্টাল</strong> বাটন ব্যবহার করুন।</p></div>` : `<div><label class="text-[11px] font-bold text-gray-600">পোর্টাল পাসওয়ার্ড (৬+ অক্ষর)</label><input id="sf-pin" value="${generateStrongPin()}" minlength="6" class="w-full px-3 py-2 rounded-xl border text-sm font-inter" /></div>`}
+        </div>
+        <div class="grid grid-cols-2 gap-2"><input id="sf-name" value="${safeText(s?.name || '')}" required placeholder="নাম *" class="px-3 py-2 rounded-xl border text-sm" /><input id="sf-col" value="${safeText(s?.college || '')}" required placeholder="কলেজ *" class="px-3 py-2 rounded-xl border text-sm" /><input id="sf-phone" value="${safeText(s?.phone || '')}" required placeholder="মোবাইল *" class="px-3 py-2 rounded-xl border text-sm" /><input id="sf-gphone" value="${safeText(s?.guardianPhone || '')}" placeholder="অভিভাবকের মোবাইল" class="px-3 py-2 rounded-xl border text-sm" /></div>
+        <div class="grid grid-cols-2 gap-2"><select id="sf-batch" class="px-3 py-2 rounded-xl border text-sm bg-white">${activeBatches().map(b => `<option value="${b.id}" ${s?.batchId === b.id ? 'selected' : ''}>${safeText(b.name)}</option>`).join('')}<option value="UNASSIGNED">ব্যাচবিহীন</option></select><input type="number" id="sf-fee" value="${s?.monthlyFee ?? 0}" class="px-3 py-2 rounded-xl border text-sm" placeholder="মাসিক ফি" /></div>
+        <input type="file" id="sf-photo" accept="image/*" class="text-xs" />
+        ${s ? '' : `<label class="flex items-center gap-2 text-xs font-semibold text-emerald-900 bg-emerald-50 border border-emerald-200 p-2.5 rounded-xl cursor-pointer"><input type="checkbox" id="sf-create-auth" checked class="accent-emerald-700" /> সাথে সাথে স্টুডেন্ট পোর্টাল লগইন চালু করুন</label>`}
+        <button id="sf-submit" type="submit" class="w-full py-2.5 rounded-xl bg-bmCrimson text-white font-bold text-sm">সংরক্ষণ</button>
+      </form>`;
       openModal('generic-modal');
     };
     window.saveStudentForm = async (e, editId) => {
       e.preventDefault(); const old = editId ? state.students.find(x => x.id === editId) : null;
+      const newId = document.getElementById('sf-id').value.trim().toUpperCase();
+      if (!old && state.students.some(x => x.id === newId)) { showToast('এই স্টুডেন্ট আইডিটি আগেই আছে!', 'error'); return; }
       let photo = old?.photo || ''; const f = document.getElementById('sf-photo').files?.[0];
       if (f) { try { photo = await compressImageFile(f, 360, 0.72); } catch {} }
-      await saveDoc('students', { ...(old || {}), id: document.getElementById('sf-id').value.trim().toUpperCase(), pin: document.getElementById('sf-pin').value.trim(), name: document.getElementById('sf-name').value.trim(), college: document.getElementById('sf-col').value.trim(), phone: document.getElementById('sf-phone').value.trim(), guardianPhone: document.getElementById('sf-gphone').value.trim(), batchId: document.getElementById('sf-batch').value, monthlyFee: Number(document.getElementById('sf-fee').value || 0), photo, status: 'Active', previousBatches: old?.previousBatches || [] });
-      closeModal('generic-modal'); renderAdminTab(); showToast('শিক্ষার্থী সংরক্ষিত!', 'success');
+      const stObj = { ...(old || {}), id: newId, name: document.getElementById('sf-name').value.trim(), college: document.getElementById('sf-col').value.trim(), phone: document.getElementById('sf-phone').value.trim(), guardianPhone: document.getElementById('sf-gphone').value.trim(), batchId: document.getElementById('sf-batch').value, monthlyFee: Number(document.getElementById('sf-fee').value || 0), photo, status: old?.status || 'Active', previousBatches: old?.previousBatches || [] };
+      const btn = document.getElementById('sf-submit');
+      if (btn) btn.disabled = true;
+      try {
+        await saveDoc('students', stObj);
+        if (old?.authUid) {
+          await syncPortalProfile(stObj);
+          closeModal('generic-modal'); renderAdminTab(); showToast('শিক্ষার্থী ও পোর্টাল আপডেট হয়েছে!', 'success');
+        } else if (!old && document.getElementById('sf-create-auth')?.checked) {
+          const initPass = document.getElementById('sf-pin').value.trim();
+          const res = await provisionStudentPortalAccount(stObj, initPass);
+          renderAdminTab(); showCredentialsModal(res.student, res.password, 'শিক্ষার্থী যুক্ত ও পোর্টাল চালু হয়েছে!');
+        } else {
+          closeModal('generic-modal'); renderAdminTab(); showToast('শিক্ষার্থী সংরক্ষিত!', 'success');
+        }
+      } catch (err) {
+        closeModal('generic-modal'); renderAdminTab();
+        showToast(`শিক্ষার্থী সেভ হয়েছে, কিন্তু পোর্টাল চালুতে ত্রুটি: ${err?.code || err?.message}`, 'warning');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
     };
 
     function renderAdminBatches(el) {
@@ -1767,7 +2513,7 @@
     };
     window.executePermDeleteBatch = async (e, id) => {
       e.preventDefault(); if (document.getElementById('perm-del-word').value.trim().toUpperCase() !== 'DELETE') { showToast('DELETE লিখুন!', 'error'); return; }
-      for (const s of state.students.filter(x => x.batchId === id)) await saveDoc('students', { ...s, batchId: 'UNASSIGNED' });
+      for (const s of state.students.filter(x => x.batchId === id)) { const u = { ...s, batchId: 'UNASSIGNED' }; await saveDoc('students', u); if (u.authUid) await syncPortalProfile(u); }
       await removeDoc('batches', id); await touchRoutine(); closeModal('generic-modal'); renderAdminTab(); showToast('স্থায়ীভাবে মুছেছে।', 'info');
     };
     window.openTransferModal = (sourceBatchId = '', presetIds = []) => {
@@ -1782,7 +2528,7 @@
       const chks = [...document.querySelectorAll('.tr-chk:checked')].map(c => c.value);
       for (const sid of chks) {
         const s = state.students.find(x => x.id === sid); if (!s || s.batchId === toId) continue;
-        await saveDoc('students', { ...s, batchId: toId, previousBatches: [...(s.previousBatches || []), { batchId: s.batchId, date: todayStr(), reason }] });
+        const moved = { ...s, batchId: toId, previousBatches: [...(s.previousBatches || []), { batchId: s.batchId, date: todayStr(), reason }] }; await saveDoc('students', moved); if (moved.authUid) await syncPortalProfile(moved);
         await saveDoc('transferLogs', { id: uid('tr'), date: new Date().toISOString(), studentId: s.id, fromBatchId: s.batchId, toBatchId: toId, reason });
       }
       selectedStudentIds.clear(); closeModal('generic-modal'); renderAdminTab(); showToast('ট্রান্সফার সম্পন্ন!', 'success');
@@ -1812,12 +2558,21 @@
 
     function renderAdminFees(el) {
       const m = currentMonth();
-      el.innerHTML = `<div class="grid grid-cols-1 lg:grid-cols-12 gap-5"><form onsubmit="handleCollectFee(event)" class="lg:col-span-5 bg-white p-5 rounded-2xl border shadow-sm space-y-3 h-fit"><h3 class="font-extrabold text-bmDeep">ফি আদায় এন্ট্রি</h3><select id="fee-st" required class="w-full px-3 py-2 rounded-xl border text-sm bg-white">${state.students.map(s => `<option value="${s.id}">${safeText(s.name)} (${s.id})</option>`).join('')}</select><div class="grid grid-cols-2 gap-2"><input type="month" id="fee-month" value="${m}" required class="px-3 py-2 rounded-xl border text-sm" /><select id="fee-method" class="px-3 py-2 rounded-xl border text-sm bg-white"><option>ক্যাশ</option><option>বিকাশ</option><option>নগদ</option><option>ব্যাংক</option></select></div><div class="grid grid-cols-2 gap-2"><input type="number" id="fee-amt" required placeholder="পরিমাণ (৳)" class="px-3 py-2 rounded-xl border text-sm" /><input type="number" id="fee-disc" value="0" placeholder="ছাড় (৳)" class="px-3 py-2 rounded-xl border text-sm" /></div><input id="fee-trx" placeholder="TrxID (ঐচ্ছিক)" class="w-full px-3 py-2 rounded-xl border text-sm" /><button type="submit" class="w-full py-2.5 rounded-xl bg-bmCrimson text-white font-bold text-sm">ফি গ্রহণ করুন</button></form><div class="lg:col-span-7 bg-white p-5 rounded-2xl border shadow-sm space-y-2"><h3 class="font-extrabold text-bmDeep">চলতি মাসের বকেয়া (${m})</h3>${state.students.map(st => { const paid = state.payments.filter(p => p.studentId === st.id && p.month === m).reduce((s, p) => s + Number(p.amount || 0) + Number(p.discount || 0), 0); const due = Math.max(0, Number(st.monthlyFee || 0) - paid); if (due <= 0) return ''; const wa = encodeURIComponent(`আসসালামু আলাইকুম, ${state.settings.brandName} (HSC Only) থেকে বলছি। ${st.name}-এর ${m} মাসের বকেয়া ৳${due}।`); return `<div class="flex justify-between items-center p-3 rounded-xl bg-rose-50 border"><div><p class="font-bold text-sm">${safeText(st.name)}</p><p class="text-xs text-bmCrimson font-bold">বকেয়া: ${fmtTk(due)}</p></div><a href="https://wa.me/88${st.guardianPhone || st.phone}?text=${wa}" target="_blank" class="px-3 py-1 rounded bg-emerald-600 text-white text-xs font-bold">WA রিমাইন্ডার</a></div>`; }).join('') || '<p class="text-sm text-gray-500">কোনো বকেয়া নেই।</p>'}</div></div>`;
+      const recentPays = [...state.payments].sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 25);
+      el.innerHTML = `<div class="grid grid-cols-1 lg:grid-cols-12 gap-5"><form onsubmit="handleCollectFee(event)" class="lg:col-span-5 bg-white p-5 rounded-2xl border shadow-sm space-y-3 h-fit"><h3 class="font-extrabold text-bmDeep">ফি আদায় এন্ট্রি</h3><select id="fee-st" required class="w-full px-3 py-2 rounded-xl border text-sm bg-white">${state.students.map(s => `<option value="${s.id}">${safeText(s.name)} (${s.id})</option>`).join('')}</select><div class="grid grid-cols-2 gap-2"><input type="month" id="fee-month" value="${m}" required class="px-3 py-2 rounded-xl border text-sm" /><select id="fee-method" class="px-3 py-2 rounded-xl border text-sm bg-white"><option>ক্যাশ</option><option>বিকাশ</option><option>নগদ</option><option>ব্যাংক</option></select></div><div class="grid grid-cols-2 gap-2"><input type="number" id="fee-amt" required placeholder="পরিমাণ (৳)" class="px-3 py-2 rounded-xl border text-sm" /><input type="number" id="fee-disc" value="0" placeholder="ছাড় (৳)" class="px-3 py-2 rounded-xl border text-sm" /></div><input id="fee-trx" placeholder="TrxID (ঐচ্ছিক)" class="w-full px-3 py-2 rounded-xl border text-sm" /><button type="submit" class="w-full py-2.5 rounded-xl bg-bmCrimson text-white font-bold text-sm">ফি গ্রহণ করুন</button></form><div class="lg:col-span-7 bg-white p-5 rounded-2xl border shadow-sm space-y-2"><h3 class="font-extrabold text-bmDeep">চলতি মাসের বকেয়া (${m})</h3>${state.students.map(st => { const paid = state.payments.filter(p => p.studentId === st.id && p.month === m).reduce((s, p) => s + Number(p.amount || 0) + Number(p.discount || 0), 0); const due = Math.max(0, Number(st.monthlyFee || 0) - paid); if (due <= 0) return ''; const wa = encodeURIComponent(`আসসালামু আলাইকুম, ${state.settings.brandName} (HSC Only) থেকে বলছি। ${st.name}-এর ${m} মাসের বকেয়া ৳${due}।`); return `<div class="flex justify-between items-center p-3 rounded-xl bg-rose-50 border"><div><p class="font-bold text-sm">${safeText(st.name)}</p><p class="text-xs text-bmCrimson font-bold">বকেয়া: ${fmtTk(due)}</p></div><a href="https://wa.me/88${st.guardianPhone || st.phone}?text=${wa}" target="_blank" class="px-3 py-1 rounded bg-emerald-600 text-white text-xs font-bold">WA রিমাইন্ডার</a></div>`; }).join('') || '<p class="text-sm text-gray-500">কোনো বকেয়া নেই।</p>'}</div></div>
+      <div class="bg-white rounded-2xl border shadow-sm overflow-x-auto"><div class="px-5 py-3 border-b flex justify-between items-center"><h3 class="font-extrabold text-bmDeep text-sm">সাম্প্রতিক পেমেন্ট ও রসিদ</h3><span class="text-xs text-gray-500">মোট রেকর্ড: ${toBn(state.payments.length)}</span></div><table class="w-full text-sm text-left"><thead class="bg-rose-50 text-bmText"><tr><th class="p-3">রসিদ</th><th class="p-3">শিক্ষার্থী</th><th class="p-3">মাস / তারিখ</th><th class="p-3">পরিমাণ</th><th class="p-3">মাধ্যম</th><th class="p-3">অ্যাকশন</th></tr></thead><tbody class="divide-y">${recentPays.map(p => { const st = state.students.find(x => x.id === p.studentId); return `<tr><td class="p-3 font-inter text-xs font-bold">${safeText(p.receiptNo || p.id)}</td><td class="p-3 text-xs font-bold text-bmDeep">${safeText(st?.name || p.studentId)} (${safeText(p.studentId)})</td><td class="p-3 text-xs font-inter">${safeText(p.month)} • ${safeText(p.date || '')}</td><td class="p-3 font-bold text-emerald-700">${fmtTk(p.amount)}</td><td class="p-3 text-xs">${safeText(p.method)}</td><td class="p-3 flex gap-1"><button onclick="printReceipt('${p.id}')" class="px-2 py-1 rounded bg-bmDeep text-white text-xs font-bold">রসিদ</button><button onclick="deletePaymentConfirm('${p.id}','${p.studentId}')" class="px-2 py-1 rounded bg-rose-100 text-rose-800 text-xs font-bold">মুছুন</button></td></tr>`; }).join('') || '<tr><td colspan="6" class="p-6 text-center text-gray-500">কোনো পেমেন্ট রেকর্ড নেই।</td></tr>'}</tbody></table></div>`;
     }
     window.handleCollectFee = async (e) => {
       e.preventDefault(); const sid = document.getElementById('fee-st').value, st = state.students.find(s => s.id === sid);
       const rec = { id: uid('pay'), receiptNo: `BM-${Date.now().toString().slice(-5)}`, studentId: sid, batchId: st?.batchId || '', month: document.getElementById('fee-month').value, amount: Number(document.getElementById('fee-amt').value || 0), discount: Number(document.getElementById('fee-disc').value || 0), method: document.getElementById('fee-method').value, trxId: document.getElementById('fee-trx').value.trim(), date: todayStr() };
-      await saveDoc('payments', rec); e.target.reset(); renderAdminTab(); showToast(`ফি গ্রহণ সম্পন্ন! রসিদ: ${rec.receiptNo}`, 'success');
+      await saveDoc('payments', rec); await syncPortalPaymentForDoc(rec); e.target.reset(); renderAdminTab(); showToast(`ফি গ্রহণ সম্পন্ন! রসিদ: ${rec.receiptNo}`, 'success');
+    };
+    window.deletePaymentConfirm = async (payId, studentId) => {
+      if (await askConfirm('পেমেন্ট মুছুন', 'আপনি কি এই পেমেন্ট রেকর্ডটি মুছে ফেলতে চান?')) {
+        await removeDoc('payments', payId);
+        await deletePortalPaymentForDoc(payId, studentId);
+        renderAdminTab();
+      }
     };
 
     function renderAdminAttendance(el) {
@@ -1825,11 +2580,11 @@
       const rec = state.attendance.find(a => a.batchId === selB && a.date === selD), sts = state.students.filter(s => s.batchId === selB);
       el.innerHTML = `<div class="bg-white p-5 rounded-2xl border shadow-sm space-y-4"><div class="flex flex-wrap gap-3 items-end"><input type="date" value="${selD}" onchange="window._adAttD=this.value; renderAdminTab();" class="px-3 py-2 rounded-xl border text-sm" /><select onchange="window._adAttB=this.value; renderAdminTab();" class="px-3 py-2 rounded-xl border text-sm bg-white">${state.batches.map(b => `<option value="${b.id}" ${b.id === selB ? 'selected' : ''}>${safeText(b.name)}</option>`).join('')}</select><button onclick="document.querySelectorAll('.att-sel').forEach(s=>s.value='P')" class="px-3 py-2 rounded-xl bg-emerald-100 text-emerald-800 text-xs font-bold">সবাই উপস্থিত</button></div><div class="space-y-2">${sts.map(s => { const v = rec?.records?.[s.id] || 'P'; return `<div class="flex justify-between items-center p-3 rounded-xl border"><span class="font-bold text-sm">${safeText(s.name)} (${safeText(s.id)})</span><select data-att="${s.id}" class="att-sel px-3 py-1 rounded-lg border text-sm bg-white"><option value="P" ${v === 'P' ? 'selected' : ''}>উপস্থিত</option><option value="A" ${v === 'A' ? 'selected' : ''}>অনুপস্থিত</option><option value="L" ${v === 'L' ? 'selected' : ''}>বিলম্বে</option></select></div>`; }).join('') || '<p class="text-sm text-gray-500">শিক্ষার্থী নেই।</p>'}</div>${sts.length ? `<button onclick="saveAtt('${selB}','${selD}')" class="px-5 py-2.5 rounded-xl bg-bmCrimson text-white font-bold text-sm">হাজিরা সংরক্ষণ</button>` : ''}</div>`;
     }
-    window.saveAtt = async (b, d) => { const records = {}; document.querySelectorAll('.att-sel').forEach(s => records[s.dataset.att] = s.value); await saveDoc('attendance', { id: `att_${d}_${b}`, date: d, batchId: b, records }); showToast('হাজিরা সংরক্ষিত!', 'success'); };
+    window.saveAtt = async (b, d) => { const records = {}; document.querySelectorAll('.att-sel').forEach(s => records[s.dataset.att] = s.value); const attDoc = { id: `att_${d}_${b}`, date: d, batchId: b, records }; await saveDoc('attendance', attDoc); await syncPortalAttendanceForRecord(attDoc); showToast('হাজিরা সংরক্ষিত ও পোর্টালে সিঙ্ক হয়েছে!', 'success'); };
 
     function renderAdminExams(el) {
       const selEx = window._adEx || state.exams[0]?.id || '', ex = state.exams.find(e => e.id === selEx), sts = ex ? state.students.filter(s => s.batchId === ex.batchId) : [];
-      el.innerHTML = `<div class="space-y-4"><div class="flex flex-wrap justify-between gap-2"><select onchange="window._adEx=this.value; renderAdminTab();" class="px-3 py-2 rounded-xl border text-sm bg-white">${state.exams.map(e => `<option value="${e.id}" ${e.id === selEx ? 'selected' : ''}>${safeText(e.title)}</option>`).join('') || '<option value="">পরীক্ষা নেই</option>'}</select><button onclick="openExamForm()" class="px-4 py-2 rounded-xl bg-bmCrimson text-white text-xs font-bold">+ নতুন পরীক্ষা</button></div>${ex ? `<div class="bg-white p-5 rounded-2xl border shadow-sm space-y-3"><h3 class="font-extrabold text-bmDeep">${safeText(ex.title)} (পূর্ণমান: ${ex.totalMarks})</h3>${sts.map(s => { const mk = state.examMarks.find(m => m.examId === ex.id && m.studentId === s.id); return `<div class="flex justify-between items-center p-3 rounded-xl border"><span class="font-bold text-sm">${safeText(s.name)}</span><input type="number" data-mk="${s.id}" value="${mk?.marks ?? ''}" class="mk-inp w-24 px-3 py-1 rounded-lg border text-sm text-center font-bold" /></div>`; }).join('')}<button onclick="saveMarks('${ex.id}')" class="px-5 py-2.5 rounded-xl bg-bmCrimson text-white font-bold text-sm">নম্বর সংরক্ষণ</button></div>` : emptyStateHtml('award', 'কোনো পরীক্ষা তৈরি করা হয়নি')}</div>`;
+      el.innerHTML = `<div class="space-y-4"><div class="flex flex-wrap justify-between gap-2"><select onchange="window._adEx=this.value; renderAdminTab();" class="px-3 py-2 rounded-xl border text-sm bg-white">${state.exams.map(e => `<option value="${e.id}" ${e.id === selEx ? 'selected' : ''}>${safeText(e.title)}</option>`).join('') || '<option value="">পরীক্ষা নেই</option>'}</select><button onclick="openExamForm()" class="px-4 py-2 rounded-xl bg-bmCrimson text-white text-xs font-bold">+ নতুন পরীক্ষা</button></div>${ex ? `<div class="bg-white p-5 rounded-2xl border shadow-sm space-y-3"><div class="flex flex-wrap justify-between items-center gap-2"><h3 class="font-extrabold text-bmDeep">${safeText(ex.title)} (পূর্ণমান: ${ex.totalMarks})</h3><button onclick="toggleExamPublished('${ex.id}')" class="px-3 py-1 rounded-full text-xs font-bold ${ex.published === false ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">${ex.published === false ? 'ড্রাফট (লুকানো)' : 'প্রকাশিত'}</button></div>${sts.map(s => { const mk = state.examMarks.find(m => m.examId === ex.id && m.studentId === s.id); return `<div class="flex justify-between items-center p-3 rounded-xl border"><span class="font-bold text-sm">${safeText(s.name)} <span class="text-xs text-gray-500 font-inter">(${safeText(s.id)})</span></span><input type="number" data-mk="${s.id}" value="${mk?.marks ?? ''}" class="mk-inp w-24 px-3 py-1 rounded-lg border text-sm text-center font-bold" /></div>`; }).join('') || '<p class="text-sm text-gray-500">এই ব্যাচে কোনো শিক্ষার্থী নেই।</p>'}<button onclick="saveMarks('${ex.id}')" class="px-5 py-2.5 rounded-xl bg-bmCrimson text-white font-bold text-sm">নম্বর সংরক্ষণ ও মেধাক্রম আপডেট</button></div>` : emptyStateHtml('award', 'কোনো পরীক্ষা তৈরি করা হয়নি')}</div>`;
     }
     window.openExamForm = () => {
       document.getElementById('generic-modal-title').textContent = 'নতুন পরীক্ষা';
@@ -1837,7 +2592,21 @@
       openModal('generic-modal');
     };
     window.saveExamForm = async (e) => { e.preventDefault(); const id = uid('ex'); await saveDoc('exams', { id, title: document.getElementById('ex-title').value.trim(), batchId: document.getElementById('ex-batch').value, date: document.getElementById('ex-date').value, totalMarks: Number(document.getElementById('ex-total').value || 50), published: true }); window._adEx = id; closeModal('generic-modal'); renderAdminTab(); showToast('পরীক্ষা তৈরি হয়েছে!', 'success'); };
-    window.saveMarks = async (eid) => { for (const inp of document.querySelectorAll('.mk-inp')) if (inp.value !== '') await saveDoc('examMarks', { id: `mk_${eid}_${inp.dataset.mk}`, examId: eid, studentId: inp.dataset.mk, marks: Number(inp.value) }); showToast('নম্বর সংরক্ষিত!', 'success'); };
+    window.toggleExamPublished = async (eid) => {
+      const ex = state.exams.find(e => e.id === eid); if (!ex) return;
+      const updated = { ...ex, published: ex.published === false };
+      await saveDoc('exams', updated);
+      await syncPortalResultsForExam(eid);
+      renderAdminTab();
+      showToast(updated.published ? 'ফলাফল শিক্ষার্থীদের জন্য প্রকাশিত!' : 'ফলাফল ড্রাফটে লুকানো হয়েছে।', 'info');
+    };
+    window.saveMarks = async (eid) => {
+      for (const inp of document.querySelectorAll('.mk-inp')) {
+        if (inp.value !== '') await saveDoc('examMarks', { id: `mk_${eid}_${inp.dataset.mk}`, examId: eid, studentId: inp.dataset.mk, marks: Number(inp.value) });
+      }
+      await syncPortalResultsForExam(eid);
+      showToast('নম্বর সংরক্ষিত ও মেধাক্রম পোর্টালে সিঙ্ক হয়েছে!', 'success');
+    };
 
     function renderAdminStaff(el) {
       el.innerHTML = `<div class="space-y-4"><div class="flex justify-end"><button onclick="openStaffForm()" class="px-4 py-2 rounded-xl bg-bmCrimson text-white text-xs font-bold">+ নতুন স্টাফ</button></div><div class="grid grid-cols-1 md:grid-cols-2 gap-4">${state.staff.map(s => `<div class="bg-white p-4 rounded-2xl border shadow-sm flex justify-between items-center"><div><h4 class="font-bold text-bmDeep">${safeText(s.name)}</h4><p class="text-xs text-bmCrimson font-semibold">${safeText(s.role)}</p><p class="text-xs text-gray-600">বেতন: ${fmtTk(s.salary)} • ${safeText(s.phone)}</p></div><button onclick="deleteDocConfirm('staff','${s.id}','স্টাফ')" class="px-2.5 py-1 rounded bg-rose-100 text-rose-800 text-xs font-bold">মুছুন</button></div>`).join('') || emptyStateHtml('briefcase', 'কোনো স্টাফ নেই')}</div></div>`;
@@ -1909,7 +2678,17 @@
       e.target.value = '';
     };
     window.deleteDocConfirm = async (col, id, label) => {
-      if (await askConfirm(`${label} মুছুন`, `আপনি কি এই ${label} মুছে ফেলতে চান?`)) { await removeDoc(col, id); renderAdminTab(); }
+      if (await askConfirm(`${label} মুছুন`, `আপনি কি এই ${label} মুছে ফেলতে চান?`)) {
+        const target = col === 'students' ? state.students.find(s => s.id === id) : null;
+        await removeDoc(col, id);
+        if (col === 'students' && target) {
+          try {
+            if (target.authUid) await db.collection(PORTAL_DATA_COL).doc(target.authUid).set({ active: false, deletedAt: new Date().toISOString() }, { merge: true });
+            await db.collection(PORTAL_DIR_COL).doc(String(id)).set({ active: false, updatedAt: new Date().toISOString() }, { merge: true });
+          } catch {}
+        }
+        renderAdminTab();
+      }
     };
 
     window.addEventListener('DOMContentLoaded', () => {
