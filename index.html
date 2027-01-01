@@ -843,6 +843,40 @@
       try { return new Date(iso).toLocaleString('bn-BD', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); }
       catch { return iso; }
     };
+    const BN_MONTHS = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
+    const fmtMonthBn = (ym) => {
+      const m = String(ym || '').match(/^(\d{4})-(\d{2})$/);
+      if (!m) return String(ym || '—');
+      const idx = Number(m[2]) - 1;
+      return idx >= 0 && idx < 12 ? `${BN_MONTHS[idx]} ${toBn(m[1])}` : String(ym);
+    };
+    const toWaPhone = (raw) => {
+      const d = String(raw || '').replace(/\D/g, '');
+      if (!d) return '';
+      if (d.startsWith('880') && d.length >= 13) return d;
+      if (d.startsWith('0') && d.length === 11) return '88' + d;
+      if (d.startsWith('1') && d.length === 10) return '880' + d;
+      return d;
+    };
+    const csvCell = (val) => {
+      let s = String(val ?? '');
+      if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+      return '"' + s.replace(/"/g, '""') + '"';
+    };
+    const getAvailableFeeMonths = () => {
+      const set = new Set([currentMonth()]);
+      if (window._feeReportMonth && /^\d{4}-\d{2}$/.test(window._feeReportMonth)) set.add(window._feeReportMonth);
+      // Add previous 6 months for convenient historical browsing
+      const now = new Date();
+      for (let i = 0; i < 6; i++) {
+        const dt = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        set.add(`${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`);
+      }
+      state.payments.forEach(p => {
+        if (p?.month && /^\d{4}-\d{2}$/.test(p.month)) set.add(p.month);
+      });
+      return [...set].sort((a, b) => b.localeCompare(a));
+    };
     const getGrade = (pct) => pct >= 80 ? 'A+' : pct >= 70 ? 'A' : pct >= 60 ? 'A-' : pct >= 50 ? 'B' : pct >= 40 ? 'C' : pct >= 33 ? 'D' : 'F';
 
     function getBatch(id) { return state.batches.find(b => b.id === id); }
@@ -1802,7 +1836,7 @@
       document.getElementById('hero-teacher-name').textContent = s.teacherName;
       document.getElementById('hero-phone-text').textContent = `ফোন নম্বরঃ ${s.phoneDisplay}`;
       document.getElementById('hero-phone-link').href = `tel:${s.phoneRaw}`;
-      document.getElementById('hero-wa-link').href = `https://wa.me/88${s.waNumber || s.phoneRaw}`;
+      document.getElementById('hero-wa-link').href = `https://wa.me/${toWaPhone(s.waNumber || s.phoneRaw)}`;
       document.getElementById('adm-phone-link').textContent = s.phoneDisplay;
       document.getElementById('footer-phone-text').textContent = s.phoneDisplay;
       document.getElementById('hero-address-text').textContent = s.address;
@@ -1864,11 +1898,11 @@
       const savedOk = await saveDoc('admissions', item, { createOnly: !isAdminSignedIn() });
       const wa = encodeURIComponent(`নতুন ভর্তি আবেদন: ${refId}\nনাম: ${item.name}\nকলেজ: ${item.college}\nমোবাইল: ${item.phone}`);
       if (!savedOk) {
-        openPrintModal('ভর্তি আবেদন (অফলাইন/ত্রুটি)', `<div class="text-center p-6 border-2 border-amber-500 rounded-2xl max-w-md mx-auto space-y-3"><h3 class="text-xl font-extrabold text-amber-800">সার্ভারে আবেদন জমা হয়নি</h3><p class="text-xs text-gray-600">অনুগ্রহ করে ইন্টারনেট সংযোগ পরীক্ষা করুন অথবা নিচের বাটনে ক্লিক করে সরাসরি WhatsApp-এ তথ্য পাঠিয়ে দিন।</p><a href="https://wa.me/88${state.settings.waNumber || state.settings.phoneRaw}?text=${wa}" target="_blank" class="inline-block px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">WhatsApp-এ পাঠান</a></div>`);
+        openPrintModal('ভর্তি আবেদন (অফলাইন/ত্রুটি)', `<div class="text-center p-6 border-2 border-amber-500 rounded-2xl max-w-md mx-auto space-y-3"><h3 class="text-xl font-extrabold text-amber-800">সার্ভারে আবেদন জমা হয়নি</h3><p class="text-xs text-gray-600">অনুগ্রহ করে ইন্টারনেট সংযোগ পরীক্ষা করুন অথবা নিচের বাটনে ক্লিক করে সরাসরি WhatsApp-এ তথ্য পাঠিয়ে দিন।</p><a href="https://wa.me/${toWaPhone(state.settings.waNumber || state.settings.phoneRaw)}?text=${wa}" target="_blank" class="inline-block px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">WhatsApp-এ পাঠান</a></div>`);
         return;
       }
       e.target.reset();
-      openPrintModal('ভর্তি আবেদন নিশ্চিতকরণ', `<div class="text-center p-6 border-2 border-bmDeep rounded-2xl max-w-md mx-auto space-y-3"><h3 class="text-xl font-extrabold text-bmDeep">আবেদন সফলভাবে জমা হয়েছে!</h3><p class="text-sm">রেফারেন্স আইডি: <strong class="font-inter text-bmCrimson">${refId}</strong></p><p class="text-xs text-gray-600">${safeText(item.name)} • ${safeText(item.college)} • ${safeText(item.phone)}</p><a href="https://wa.me/88${state.settings.waNumber || state.settings.phoneRaw}?text=${wa}" target="_blank" class="inline-block px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">WhatsApp-এ নিশ্চিত করুন</a></div>`);
+      openPrintModal('ভর্তি আবেদন নিশ্চিতকরণ', `<div class="text-center p-6 border-2 border-bmDeep rounded-2xl max-w-md mx-auto space-y-3"><h3 class="text-xl font-extrabold text-bmDeep">আবেদন সফলভাবে জমা হয়েছে!</h3><p class="text-sm">রেফারেন্স আইডি: <strong class="font-inter text-bmCrimson">${refId}</strong></p><p class="text-xs text-gray-600">${safeText(item.name)} • ${safeText(item.college)} • ${safeText(item.phone)}</p><a href="https://wa.me/${toWaPhone(state.settings.waNumber || state.settings.phoneRaw)}?text=${wa}" target="_blank" class="inline-block px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">WhatsApp-এ নিশ্চিত করুন</a></div>`);
     };
 
     // ==================== STUDENT PORTAL ====================
@@ -2209,7 +2243,7 @@
           <div class="bg-white p-4 rounded-2xl border shadow-sm"><p class="text-xs text-gray-500 font-semibold">মোট খরচ ও বেতন</p><p class="text-2xl font-extrabold text-bmDeep mt-1">${fmtTk(exp)}</p></div>
           <div class="bg-white p-4 rounded-2xl border shadow-sm"><p class="text-xs text-gray-500 font-semibold">স্টাফ সংখ্যা</p><p class="text-2xl font-extrabold text-bmDeep mt-1 font-inter">${state.staff.length}</p></div>
         </div>
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5"><div class="bg-white p-5 rounded-2xl border shadow-sm"><h3 class="font-bold text-bmDeep mb-3">আয় বনাম খরচ</h3><canvas id="ch-rev" height="190"></canvas></div><div class="bg-white p-5 rounded-2xl border shadow-sm"><h3 class="font-bold text-bmDeep mb-3">ব্যাচভিত্তিক শিক্ষার্থী</h3><canvas id="ch-bat" height="190"></canvas></div></div>`;
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5"><div class="bg-white p-5 rounded-2xl border shadow-sm"><div class="flex items-center justify-between gap-2 mb-3"><h3 class="font-bold text-bmDeep">আয় বনাম খরচ</h3><button onclick="switchAdminTab('fees')" class="text-[11px] font-bold text-bmCrimson hover:underline">মাসিক ও ব্যাচ রিপোর্ট →</button></div><canvas id="ch-rev" height="190"></canvas></div><div class="bg-white p-5 rounded-2xl border shadow-sm"><h3 class="font-bold text-bmDeep mb-3">ব্যাচভিত্তিক শিক্ষার্থী</h3><canvas id="ch-bat" height="190"></canvas></div></div>`;
         adminCharts.push(
           new Chart(document.getElementById('ch-rev'), { type: 'bar', data: { labels: ['আয়', 'খরচ', 'বকেয়া'], datasets: [{ data: [rev, exp, due], backgroundColor: ['#15803d', '#5c121b', '#d92128'], borderRadius: 8 }] }, options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } } }),
           new Chart(document.getElementById('ch-bat'), { type: 'doughnut', data: { labels: state.batches.length ? state.batches.map(b => b.name) : ['ব্যাচ নেই'], datasets: [{ data: state.batches.length ? state.batches.map(b => state.students.filter(s => s.batchId === b.id).length) : [1], backgroundColor: state.batches.length ? ['#3b0a10', '#d92128', '#1f1f24', '#15803d', '#d97706'] : ['#e5e7eb'] }] }, options: { responsive: true } })
@@ -2283,7 +2317,7 @@
     window.showCredentialsModal = (st, password, heading = 'লগইন তথ্য প্রস্তুত!') => {
       const siteUrl = 'https://dihan2140.github.io/batchmate-hsc/';
       const msgText = `ব্যাচমেট (HSC Only) স্টুডেন্ট পোর্টাল লগইন তথ্য:\nনাম: ${st.name}\nশিক্ষার্থী আইডি: ${st.id}\nপাসওয়ার্ড: ${password}\nলিংক: ${siteUrl}\n\n(লগইন করে পাসওয়ার্ড পরিবর্তন করে নিতে পারবেন।)`;
-      const waPhone = String(st.phone || st.guardianPhone || '').replace(/\D/g, '');
+      const waPhone = toWaPhone(st.phone || st.guardianPhone || '');
       window._lastCredMsg = msgText;
       document.getElementById('generic-modal-title').textContent = heading;
       document.getElementById('generic-modal-body').innerHTML = `<div class="space-y-4">
@@ -2295,7 +2329,7 @@
         <p class="text-xs text-amber-800 bg-amber-50 border border-amber-200 p-2.5 rounded-xl">নিরাপত্তার জন্য এই পাসওয়ার্ডটি ডাটাবেজে সেভ রাখা হয় না—তাই এখনই কপি করে রাখুন বা WhatsApp-এ শিক্ষার্থীকে পাঠিয়ে দিন।</p>
         <div class="flex flex-wrap gap-2">
           <button onclick="copyText(window._lastCredMsg, 'লগইন তথ্য কপি হয়েছে!')" class="flex-1 py-2.5 rounded-xl bg-bmDeep text-white text-xs font-bold">কপি করুন</button>
-          ${waPhone ? `<a href="https://wa.me/88${waPhone}?text=${encodeURIComponent(msgText)}" target="_blank" class="flex-1 text-center py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">WhatsApp-এ পাঠান</a>` : ''}
+          ${waPhone ? `<a href="https://wa.me/${waPhone}?text=${encodeURIComponent(msgText)}" target="_blank" class="flex-1 text-center py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">WhatsApp-এ পাঠান</a>` : ''}
         </div>
       </div>`;
       openModal('generic-modal');
@@ -2556,16 +2590,528 @@
       await touchRoutine(); closeModal('generic-modal'); renderAdminTab(); showToast('প্রকাশিত!', 'success');
     };
 
+    // ==================== MONTHLY & BATCH-WISE FEE REPORT HELPERS ====================
+    window._feeReportMonth = null;
+    window._feeReportBatch = 'ALL';
+    window._feeLedgerScope = 'month';
+
+    function getFeeBatchLabel(batchId) {
+      if (batchId === 'ALL') return 'সকল ব্যাচ';
+      if (!batchId || batchId === 'UNASSIGNED') return 'ব্যাচবিহীন';
+      const b = getBatch(batchId);
+      if (!b) return `মুছে ফেলা ব্যাচ (${batchId})`;
+      return b.status === 'archived' ? `${b.name} (আর্কাইভড)` : b.name;
+    }
+
+    function computeMonthlyFeeReport(month, batchFilter = 'ALL') {
+      const studentMap = {};
+      state.students.forEach(s => { studentMap[s.id] = s; });
+
+      const monthPayments = state.payments.filter(p => p.month === month);
+      const getPayBatch = (p) => p.batchId || studentMap[p.studentId]?.batchId || 'UNASSIGNED';
+
+      const studentSettled = {};
+      monthPayments.forEach(p => {
+        const sid = p.studentId;
+        studentSettled[sid] = (studentSettled[sid] || 0) + Number(p.amount || 0) + Number(p.discount || 0);
+      });
+
+      let hasCrossBatchTransfer = false;
+      monthPayments.forEach(p => {
+        const curB = studentMap[p.studentId]?.batchId || 'UNASSIGNED';
+        if (p.batchId && studentMap[p.studentId] && p.batchId !== curB) hasCrossBatchTransfer = true;
+      });
+
+      const batchOrder = [];
+      const seenBatch = new Set();
+      const pushBatch = (id) => { if (id && !seenBatch.has(id)) { seenBatch.add(id); batchOrder.push(id); } };
+
+      activeBatches().forEach(b => pushBatch(b.id));
+      archivedBatches().forEach(b => pushBatch(b.id));
+      state.students.forEach(s => pushBatch(s.batchId || 'UNASSIGNED'));
+      monthPayments.forEach(p => pushBatch(getPayBatch(p)));
+
+      const allBatchRows = batchOrder.map(bId => {
+        const bObj = getBatch(bId);
+        const batchStudents = state.students.filter(s => (s.batchId || 'UNASSIGNED') === bId);
+        const batchPays = monthPayments.filter(p => getPayBatch(p) === bId);
+        const expected = batchStudents.reduce((s, st) => s + Number(st.monthlyFee || 0), 0);
+        const collected = batchPays.reduce((s, p) => s + Number(p.amount || 0), 0);
+        const discount = batchPays.reduce((s, p) => s + Number(p.discount || 0), 0);
+        let due = 0, dueCount = 0;
+        batchStudents.forEach(st => {
+          const stDue = Math.max(0, Number(st.monthlyFee || 0) - (studentSettled[st.id] || 0));
+          if (stDue > 0) { due += stDue; dueCount++; }
+        });
+        const settledViaDue = Math.max(0, expected - due);
+        const rate = expected > 0 ? Math.min(100, Math.round((settledViaDue / expected) * 100)) : (collected > 0 ? 100 : 0);
+        return {
+          batchId: bId,
+          label: getFeeBatchLabel(bId),
+          isArchived: bObj?.status === 'archived',
+          isDeleted: Boolean(!bObj && bId !== 'UNASSIGNED'),
+          studentCount: batchStudents.length,
+          payCount: batchPays.length,
+          paidStudentCount: new Set(batchPays.map(p => p.studentId)).size,
+          expected,
+          collected,
+          discount,
+          due,
+          dueCount,
+          rate
+        };
+      });
+
+      const visibleBatchRows = batchFilter === 'ALL'
+        ? allBatchRows.filter(r => (!r.isArchived && !r.isDeleted && r.batchId !== 'UNASSIGNED') || r.studentCount > 0 || r.payCount > 0)
+        : allBatchRows.filter(r => r.batchId === batchFilter);
+
+      const totals = visibleBatchRows.reduce((acc, r) => {
+        acc.studentCount += r.studentCount;
+        acc.payCount += r.payCount;
+        acc.expected += r.expected;
+        acc.collected += r.collected;
+        acc.discount += r.discount;
+        acc.due += r.due;
+        acc.dueCount += r.dueCount;
+        return acc;
+      }, { studentCount: 0, payCount: 0, expected: 0, collected: 0, discount: 0, due: 0, dueCount: 0 });
+      totals.rate = totals.expected > 0
+        ? Math.min(100, Math.round((Math.max(0, totals.expected - totals.due) / totals.expected) * 100))
+        : (totals.collected > 0 ? 100 : 0);
+
+      const filteredMonthPays = monthPayments
+        .filter(p => batchFilter === 'ALL' || getPayBatch(p) === batchFilter)
+        .sort((a, b) => (b.date || '').localeCompare(a.date || '') || String(b.id || '').localeCompare(String(a.id || '')));
+
+      const methodTotals = {};
+      filteredMonthPays.forEach(p => {
+        const key = String(p.method || 'অন্যান্য').trim() || 'অন্যান্য';
+        methodTotals[key] = (methodTotals[key] || 0) + Number(p.amount || 0);
+      });
+
+      const dueList = state.students
+        .filter(st => batchFilter === 'ALL' || (st.batchId || 'UNASSIGNED') === batchFilter)
+        .map(st => {
+          const paid = monthPayments.filter(p => p.studentId === st.id).reduce((s, p) => s + Number(p.amount || 0), 0);
+          const disc = monthPayments.filter(p => p.studentId === st.id).reduce((s, p) => s + Number(p.discount || 0), 0);
+          const due = Math.max(0, Number(st.monthlyFee || 0) - (paid + disc));
+          return { st, paid, disc, due };
+        })
+        .filter(x => x.due > 0)
+        .sort((a, b) => getBatchName(a.st.batchId).localeCompare(getBatchName(b.st.batchId)) || String(a.st.id || '').localeCompare(String(b.st.id || '')));
+
+      const allScopePays = state.payments
+        .filter(p => batchFilter === 'ALL' || getPayBatch(p) === batchFilter)
+        .sort((a, b) => (b.month || '').localeCompare(a.month || '') || (b.date || '').localeCompare(a.date || '') || String(b.id || '').localeCompare(String(a.id || '')));
+
+      return {
+        month,
+        batchFilter,
+        allBatchOptions: allBatchRows.filter(r => r.studentCount > 0 || r.payCount > 0 || !r.isArchived),
+        batchRows: visibleBatchRows,
+        totals,
+        methodTotals,
+        dueList,
+        monthPayments: filteredMonthPays,
+        allScopePays,
+        studentMap,
+        getPayBatch,
+        hasCrossBatchTransfer
+      };
+    }
+
+    window.setFeeReportMonth = (m) => {
+      if (m && /^\d{4}-\d{2}$/.test(m)) window._feeReportMonth = m;
+      renderAdminTab();
+    };
+    window.setFeeReportBatch = (b) => {
+      window._feeReportBatch = b || 'ALL';
+      renderAdminTab();
+    };
+    window.setFeeLedgerScope = (scope) => {
+      window._feeLedgerScope = scope === 'all' ? 'all' : 'month';
+      renderAdminTab();
+    };
+    window.autofillFeeDue = () => {
+      const sid = document.getElementById('fee-st')?.value;
+      const m = document.getElementById('fee-month')?.value || currentMonth();
+      const amtEl = document.getElementById('fee-amt');
+      if (!sid || !amtEl) return;
+      const st = state.students.find(s => s.id === sid);
+      if (!st) return;
+      const settled = state.payments
+        .filter(p => p.studentId === sid && p.month === m)
+        .reduce((s, p) => s + Number(p.amount || 0) + Number(p.discount || 0), 0);
+      const due = Math.max(0, Number(st.monthlyFee || 0) - settled);
+      amtEl.value = due > 0 ? due : '';
+      amtEl.placeholder = due > 0 ? `বকেয়া: ৳${due}` : 'এই মাসে পরিশোধিত';
+    };
+
+    window.printMonthlyFeeReport = () => {
+      const m = window._feeReportMonth || currentMonth();
+      const bFilter = window._feeReportBatch || 'ALL';
+      const rep = computeMonthlyFeeReport(m, bFilter);
+      const methodStr = Object.entries(rep.methodTotals)
+        .map(([k, v]) => `${safeText(k)}: <strong>${fmtTk(v)}</strong>`)
+        .join(' &nbsp;•&nbsp; ') || 'কোনো পেমেন্ট নেই';
+      const batchSummaryHtml = rep.batchRows.map(r => `<tr>
+        <td class="p-2 border font-bold">${safeText(r.label)}</td>
+        <td class="p-2 border text-center">${toBn(r.studentCount)}</td>
+        <td class="p-2 border text-right">${fmtTk(r.expected)}</td>
+        <td class="p-2 border text-right font-bold text-emerald-700">${fmtTk(r.collected)} <span class="text-[10px] text-gray-500">(${toBn(r.payCount)})</span></td>
+        <td class="p-2 border text-right">${fmtTk(r.discount)}</td>
+        <td class="p-2 border text-right font-bold ${r.due > 0 ? 'text-bmCrimson' : 'text-emerald-700'}">${fmtTk(r.due)}</td>
+        <td class="p-2 border text-center font-bold">${toBn(r.rate)}%</td>
+      </tr>`).join('') || '<tr><td colspan="7" class="p-3 text-center text-gray-500">কোনো ব্যাচ তথ্য নেই।</td></tr>';
+
+      const payTableHtml = rep.monthPayments.map(p => {
+        const st = rep.studentMap[p.studentId];
+        return `<tr>
+          <td class="p-1.5 border font-inter text-[11px]">${safeText(p.receiptNo || p.id)}</td>
+          <td class="p-1.5 border">${safeText(st?.name || p.studentId)} <span class="text-[10px] text-gray-500">(${safeText(p.studentId)})</span></td>
+          <td class="p-1.5 border text-[11px]">${safeText(getFeeBatchLabel(rep.getPayBatch(p)))}</td>
+          <td class="p-1.5 border font-inter text-[11px]">${safeText(p.date || '')}</td>
+          <td class="p-1.5 border text-[11px]">${safeText(p.method || '')}</td>
+          <td class="p-1.5 border text-right">${fmtTk(p.discount || 0)}</td>
+          <td class="p-1.5 border text-right font-bold text-emerald-700">${fmtTk(p.amount || 0)}</td>
+        </tr>`;
+      }).join('') || '<tr><td colspan="7" class="p-3 text-center text-gray-500">এই মাসে কোনো পেমেন্ট এন্ট্রি নেই।</td></tr>';
+
+      const dueTableHtml = rep.dueList.map((d, i) => `<tr>
+        <td class="p-1.5 border text-center">${toBn(i + 1)}</td>
+        <td class="p-1.5 border font-bold">${safeText(d.st.name)} <span class="font-normal text-[10px] text-gray-500">(${safeText(d.st.id)})</span></td>
+        <td class="p-1.5 border text-[11px]">${safeText(getBatchName(d.st.batchId))}</td>
+        <td class="p-1.5 border font-inter text-[11px]">${safeText(d.st.guardianPhone || d.st.phone || '')}</td>
+        <td class="p-1.5 border text-right">${fmtTk(d.st.monthlyFee)}</td>
+        <td class="p-1.5 border text-right font-bold text-bmCrimson">${fmtTk(d.due)}</td>
+      </tr>`).join('');
+
+      openPrintModal(`ফি কালেকশন রিপোর্ট — ${fmtMonthBn(m)}`, `<div class="border-2 border-bmDeep rounded-2xl p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row justify-between border-b-2 border-bmDeep/20 pb-3 gap-2">
+          <div>
+            <h2 class="text-2xl font-extrabold text-bmDeep">${safeText(state.settings.brandName)} <span class="text-[11px] align-middle bg-bmCrimson text-white px-2 py-0.5 rounded-full">HSC Only</span></h2>
+            <p class="text-xs font-bold text-bmCrimson mt-0.5">${safeText(state.settings.teacherName)} (${safeText(state.settings.subjects)}) • ${safeText(state.settings.phoneDisplay)}</p>
+            <p class="text-[11px] text-gray-600">${safeText(state.settings.address)}</p>
+          </div>
+          <div class="sm:text-right text-xs">
+            <p class="font-extrabold text-bmDeep text-sm">মাসিক ও ব্যাচভিত্তিক ফি রিপোর্ট</p>
+            <p class="font-bold text-bmCrimson">মাস: ${safeText(fmtMonthBn(m))} (${safeText(m)})</p>
+            <p class="text-gray-600">ফিল্টার: ${safeText(bFilter === 'ALL' ? 'সকল ব্যাচ' : getFeeBatchLabel(bFilter))}</p>
+            <p class="text-gray-500 text-[10px]">প্রিন্ট: ${fmtDateTime(new Date().toISOString())}</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-5 gap-2 text-center text-xs print-card">
+          <div class="p-2 rounded-lg border bg-gray-50"><p class="text-gray-500">প্রত্যাশিত</p><p class="font-extrabold text-bmDeep text-sm">${fmtTk(rep.totals.expected)}</p></div>
+          <div class="p-2 rounded-lg border bg-emerald-50"><p class="text-emerald-800">মোট আদায়</p><p class="font-extrabold text-emerald-700 text-sm">${fmtTk(rep.totals.collected)}</p></div>
+          <div class="p-2 rounded-lg border bg-amber-50"><p class="text-amber-800">মোট ছাড়</p><p class="font-extrabold text-amber-700 text-sm">${fmtTk(rep.totals.discount)}</p></div>
+          <div class="p-2 rounded-lg border bg-rose-50"><p class="text-rose-800">মোট বকেয়া</p><p class="font-extrabold text-bmCrimson text-sm">${fmtTk(rep.totals.due)}</p></div>
+          <div class="p-2 rounded-lg border bg-bmSurface"><p class="text-bmDeep">আদায় হার</p><p class="font-extrabold text-bmDeep text-sm">${toBn(rep.totals.rate)}%</p></div>
+        </div>
+        <div>
+          <h4 class="font-extrabold text-bmDeep text-xs mb-1.5">১. ব্যাচভিত্তিক সারসংক্ষেপ</h4>
+          <table class="w-full text-xs border-collapse">
+            <thead><tr class="bg-bmDeep text-white"><th class="p-2 border text-left">ব্যাচ</th><th class="p-2 border">শিক্ষার্থী</th><th class="p-2 border text-right">প্রত্যাশিত</th><th class="p-2 border text-right">আদায় (এন্ট্রি)</th><th class="p-2 border text-right">ছাড়</th><th class="p-2 border text-right">বকেয়া</th><th class="p-2 border">হার</th></tr></thead>
+            <tbody>${batchSummaryHtml}</tbody>
+            <tfoot><tr class="bg-rose-50 font-extrabold text-bmDeep"><td class="p-2 border">মোট যোগফল</td><td class="p-2 border text-center">${toBn(rep.totals.studentCount)}</td><td class="p-2 border text-right">${fmtTk(rep.totals.expected)}</td><td class="p-2 border text-right text-emerald-700">${fmtTk(rep.totals.collected)} (${toBn(rep.totals.payCount)})</td><td class="p-2 border text-right">${fmtTk(rep.totals.discount)}</td><td class="p-2 border text-right text-bmCrimson">${fmtTk(rep.totals.due)}</td><td class="p-2 border text-center">${toBn(rep.totals.rate)}%</td></tr></tfoot>
+          </table>
+          <p class="text-[11px] text-gray-700 mt-1.5"><strong>মাধ্যমভিত্তিক আদায়:</strong> ${methodStr}</p>
+          ${rep.hasCrossBatchTransfer ? '<p class="text-[10px] text-amber-800 mt-1">* ব্যাচ ট্রান্সফার হওয়া শিক্ষার্থীর পুরনো পেমেন্ট আগের ব্যাচে এবং চলতি ফি/বকেয়া বর্তমান ব্যাচে দেখানো হয়েছে।</p>' : ''}
+        </div>
+        <div>
+          <h4 class="font-extrabold text-bmDeep text-xs mb-1.5">২. পেমেন্ট তালিকা (${safeText(fmtMonthBn(m))} — মোট ${toBn(rep.monthPayments.length)}টি এন্ট্রি)</h4>
+          <table class="w-full text-[11px] border-collapse">
+            <thead><tr class="bg-gray-100 text-bmDeep"><th class="p-1.5 border text-left">রসিদ</th><th class="p-1.5 border text-left">শিক্ষার্থী</th><th class="p-1.5 border text-left">ব্যাচ</th><th class="p-1.5 border text-left">তারিখ</th><th class="p-1.5 border text-left">মাধ্যম</th><th class="p-1.5 border text-right">ছাড়</th><th class="p-1.5 border text-right">আদায়</th></tr></thead>
+            <tbody>${payTableHtml}</tbody>
+            ${rep.monthPayments.length ? `<tfoot><tr class="bg-emerald-50 font-extrabold text-bmDeep"><td colspan="5" class="p-1.5 border text-right">সর্বমোট:</td><td class="p-1.5 border text-right">${fmtTk(rep.monthPayments.reduce((s, p) => s + Number(p.discount || 0), 0))}</td><td class="p-1.5 border text-right text-emerald-700">${fmtTk(rep.monthPayments.reduce((s, p) => s + Number(p.amount || 0), 0))}</td></tr></tfoot>` : ''}
+          </table>
+        </div>
+        ${rep.dueList.length ? `<div>
+          <h4 class="font-extrabold text-bmCrimson text-xs mb-1.5">৩. বকেয়া শিক্ষার্থীর তালিকা (${toBn(rep.dueList.length)} জন)</h4>
+          <table class="w-full text-[11px] border-collapse">
+            <thead><tr class="bg-rose-50 text-bmText"><th class="p-1.5 border">#</th><th class="p-1.5 border text-left">শিক্ষার্থী</th><th class="p-1.5 border text-left">ব্যাচ</th><th class="p-1.5 border text-left">মোবাইল</th><th class="p-1.5 border text-right">মাসিক ফি</th><th class="p-1.5 border text-right">বকেয়া</th></tr></thead>
+            <tbody>${dueTableHtml}</tbody>
+          </table>
+        </div>` : ''}
+      </div>`);
+    };
+
+    window.exportMonthlyFeeCsv = () => {
+      const m = window._feeReportMonth || currentMonth();
+      const bFilter = window._feeReportBatch || 'ALL';
+      const rep = computeMonthlyFeeReport(m, bFilter);
+      const lines = [];
+      lines.push(['BatchMate HSC Only - Monthly & Batch Fee Report', m, bFilter === 'ALL' ? 'ALL BATCHES' : getFeeBatchLabel(bFilter)].map(csvCell).join(','));
+      lines.push('');
+      lines.push(['Batch', 'Students', 'Expected (BDT)', 'Collected (BDT)', 'Payment Entries', 'Discount (BDT)', 'Due (BDT)', 'Collection Rate %'].map(csvCell).join(','));
+      rep.batchRows.forEach(r => lines.push([r.label, r.studentCount, r.expected, r.collected, r.payCount, r.discount, r.due, r.rate].map(csvCell).join(',')));
+      lines.push(['TOTAL', rep.totals.studentCount, rep.totals.expected, rep.totals.collected, rep.totals.payCount, rep.totals.discount, rep.totals.due, rep.totals.rate].map(csvCell).join(','));
+      lines.push('');
+      lines.push(['Receipt', 'Student ID', 'Student Name', 'Batch', 'Month', 'Date', 'Method', 'TrxID', 'Discount (BDT)', 'Amount (BDT)'].map(csvCell).join(','));
+      rep.monthPayments.forEach(p => {
+        const st = rep.studentMap[p.studentId];
+        lines.push([p.receiptNo || p.id, p.studentId, st?.name || '', getFeeBatchLabel(rep.getPayBatch(p)), p.month, p.date || '', p.method || '', p.trxId || '', Number(p.discount || 0), Number(p.amount || 0)].map(csvCell).join(','));
+      });
+      const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `batchmate-fee-report-${m}${bFilter === 'ALL' ? '' : '-' + bFilter}.csv`;
+      a.click();
+      showToast(`CSV রিপোর্ট ডাউনলোড হয়েছে (${m})!`, 'success');
+    };
+
     function renderAdminFees(el) {
-      const m = currentMonth();
-      const recentPays = [...state.payments].sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 25);
-      el.innerHTML = `<div class="grid grid-cols-1 lg:grid-cols-12 gap-5"><form onsubmit="handleCollectFee(event)" class="lg:col-span-5 bg-white p-5 rounded-2xl border shadow-sm space-y-3 h-fit"><h3 class="font-extrabold text-bmDeep">ফি আদায় এন্ট্রি</h3><select id="fee-st" required class="w-full px-3 py-2 rounded-xl border text-sm bg-white">${state.students.map(s => `<option value="${s.id}">${safeText(s.name)} (${s.id})</option>`).join('')}</select><div class="grid grid-cols-2 gap-2"><input type="month" id="fee-month" value="${m}" required class="px-3 py-2 rounded-xl border text-sm" /><select id="fee-method" class="px-3 py-2 rounded-xl border text-sm bg-white"><option>ক্যাশ</option><option>বিকাশ</option><option>নগদ</option><option>ব্যাংক</option></select></div><div class="grid grid-cols-2 gap-2"><input type="number" id="fee-amt" required placeholder="পরিমাণ (৳)" class="px-3 py-2 rounded-xl border text-sm" /><input type="number" id="fee-disc" value="0" placeholder="ছাড় (৳)" class="px-3 py-2 rounded-xl border text-sm" /></div><input id="fee-trx" placeholder="TrxID (ঐচ্ছিক)" class="w-full px-3 py-2 rounded-xl border text-sm" /><button type="submit" class="w-full py-2.5 rounded-xl bg-bmCrimson text-white font-bold text-sm">ফি গ্রহণ করুন</button></form><div class="lg:col-span-7 bg-white p-5 rounded-2xl border shadow-sm space-y-2"><h3 class="font-extrabold text-bmDeep">চলতি মাসের বকেয়া (${m})</h3>${state.students.map(st => { const paid = state.payments.filter(p => p.studentId === st.id && p.month === m).reduce((s, p) => s + Number(p.amount || 0) + Number(p.discount || 0), 0); const due = Math.max(0, Number(st.monthlyFee || 0) - paid); if (due <= 0) return ''; const wa = encodeURIComponent(`আসসালামু আলাইকুম, ${state.settings.brandName} (HSC Only) থেকে বলছি। ${st.name}-এর ${m} মাসের বকেয়া ৳${due}।`); return `<div class="flex justify-between items-center p-3 rounded-xl bg-rose-50 border"><div><p class="font-bold text-sm">${safeText(st.name)}</p><p class="text-xs text-bmCrimson font-bold">বকেয়া: ${fmtTk(due)}</p></div><a href="https://wa.me/88${st.guardianPhone || st.phone}?text=${wa}" target="_blank" class="px-3 py-1 rounded bg-emerald-600 text-white text-xs font-bold">WA রিমাইন্ডার</a></div>`; }).join('') || '<p class="text-sm text-gray-500">কোনো বকেয়া নেই।</p>'}</div></div>
-      <div class="bg-white rounded-2xl border shadow-sm overflow-x-auto"><div class="px-5 py-3 border-b flex justify-between items-center"><h3 class="font-extrabold text-bmDeep text-sm">সাম্প্রতিক পেমেন্ট ও রসিদ</h3><span class="text-xs text-gray-500">মোট রেকর্ড: ${toBn(state.payments.length)}</span></div><table class="w-full text-sm text-left"><thead class="bg-rose-50 text-bmText"><tr><th class="p-3">রসিদ</th><th class="p-3">শিক্ষার্থী</th><th class="p-3">মাস / তারিখ</th><th class="p-3">পরিমাণ</th><th class="p-3">মাধ্যম</th><th class="p-3">অ্যাকশন</th></tr></thead><tbody class="divide-y">${recentPays.map(p => { const st = state.students.find(x => x.id === p.studentId); return `<tr><td class="p-3 font-inter text-xs font-bold">${safeText(p.receiptNo || p.id)}</td><td class="p-3 text-xs font-bold text-bmDeep">${safeText(st?.name || p.studentId)} (${safeText(p.studentId)})</td><td class="p-3 text-xs font-inter">${safeText(p.month)} • ${safeText(p.date || '')}</td><td class="p-3 font-bold text-emerald-700">${fmtTk(p.amount)}</td><td class="p-3 text-xs">${safeText(p.method)}</td><td class="p-3 flex gap-1"><button onclick="printReceipt('${p.id}')" class="px-2 py-1 rounded bg-bmDeep text-white text-xs font-bold">রসিদ</button><button onclick="deletePaymentConfirm('${p.id}','${p.studentId}')" class="px-2 py-1 rounded bg-rose-100 text-rose-800 text-xs font-bold">মুছুন</button></td></tr>`; }).join('') || '<tr><td colspan="6" class="p-6 text-center text-gray-500">কোনো পেমেন্ট রেকর্ড নেই।</td></tr>'}</tbody></table></div>`;
+      if (!window._feeReportMonth) window._feeReportMonth = currentMonth();
+      const m = window._feeReportMonth;
+      const bFilter = window._feeReportBatch || 'ALL';
+      const scope = window._feeLedgerScope === 'all' ? 'all' : 'month';
+      const rep = computeMonthlyFeeReport(m, bFilter);
+      const months = getAvailableFeeMonths();
+      const monthCounts = {};
+      state.payments.forEach(p => { if (p?.month) monthCounts[p.month] = (monthCounts[p.month] || 0) + 1; });
+
+      const batchOptionsHtml = `<option value="ALL" ${bFilter === 'ALL' ? 'selected' : ''}>সকল ব্যাচ (${toBn(state.students.length)} শিক্ষার্থী)</option>` +
+        rep.allBatchOptions.map(r => `<option value="${safeText(r.batchId)}" ${bFilter === r.batchId ? 'selected' : ''}>${safeText(r.label)} (${toBn(r.studentCount)} জন)</option>`).join('');
+
+      const ledgerList = scope === 'all' ? rep.allScopePays : rep.monthPayments;
+      const ledgerSumAmt = ledgerList.reduce((s, p) => s + Number(p.amount || 0), 0);
+      const ledgerSumDisc = ledgerList.reduce((s, p) => s + Number(p.discount || 0), 0);
+
+      const methodPillsHtml = Object.entries(rep.methodTotals)
+        .sort((a, b) => b[1] - a[1])
+        .map(([k, v]) => `<span class="px-2.5 py-1 rounded-full bg-white border border-rose-200 text-xs font-bold text-bmDeep">${safeText(k)}: <span class="text-emerald-700">${fmtTk(v)}</span></span>`)
+        .join('');
+
+      const studentOptionsHtml = state.students.map(s => `<option value="${safeText(s.id)}">${safeText(s.name)} (${safeText(s.id)}) • ${safeText(getBatchName(s.batchId))}</option>`).join('');
+
+      el.innerHTML = `
+        <!-- 1. Month & Batch Filter Toolbar -->
+        <div class="bg-white p-4 rounded-2xl border shadow-sm flex flex-col lg:flex-row lg:items-end justify-between gap-3">
+          <div class="flex flex-wrap items-end gap-3">
+            <div>
+              <label class="block text-[11px] font-bold text-gray-500 mb-1">রিপোর্টের মাস নির্বাচন করুন</label>
+              <div class="flex flex-wrap items-center gap-2">
+                <select onchange="setFeeReportMonth(this.value)" class="px-3 py-2 rounded-xl border border-rose-200 text-sm font-bold text-bmDeep bg-white outline-none">
+                  ${months.map(mo => `<option value="${mo}" ${mo === m ? 'selected' : ''}>${fmtMonthBn(mo)}${monthCounts[mo] ? ` • ${toBn(monthCounts[mo])}টি` : ''}</option>`).join('')}
+                </select>
+                <input type="month" value="${safeText(m)}" onchange="setFeeReportMonth(this.value)" title="যেকোনো মাস বেছে নিন" class="px-2.5 py-2 rounded-xl border border-gray-300 text-xs font-inter bg-white outline-none" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-gray-500 mb-1">ব্যাচ ফিল্টার</label>
+              <select onchange="setFeeReportBatch(this.value)" class="px-3 py-2 rounded-xl border border-rose-200 text-sm font-bold text-bmDeep bg-white outline-none">
+                ${batchOptionsHtml}
+              </select>
+            </div>
+            ${bFilter !== 'ALL' ? `<button onclick="setFeeReportBatch('ALL')" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-bmCrimson text-xs font-bold border border-rose-200">সব ব্যাচ দেখুন</button>` : ''}
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="printMonthlyFeeReport()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-bmDeep hover:bg-bmMaroon text-white text-xs font-bold shadow transition">
+              <i data-lucide="printer" class="w-3.5 h-3.5"></i> প্রিন্ট / PDF রিপোর্ট
+            </button>
+            <button onclick="exportMonthlyFeeCsv()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow transition">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i> CSV ডাউনলোড
+            </button>
+          </div>
+        </div>
+
+        <!-- 2. Selected Month KPI Summary -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div class="bg-white p-4 rounded-2xl border shadow-sm">
+            <p class="text-xs text-gray-500 font-semibold">প্রত্যাশিত ফি (${safeText(fmtMonthBn(m))})</p>
+            <p class="text-2xl font-extrabold text-bmDeep mt-1">${fmtTk(rep.totals.expected)}</p>
+            <p class="text-[11px] text-gray-400 mt-0.5">শিক্ষার্থী: ${toBn(rep.totals.studentCount)} জন</p>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-emerald-200 shadow-sm">
+            <p class="text-xs text-emerald-800 font-semibold">মোট আদায়</p>
+            <p class="text-2xl font-extrabold text-emerald-700 mt-1">${fmtTk(rep.totals.collected)}</p>
+            <p class="text-[11px] text-emerald-700/80 mt-0.5">${toBn(rep.totals.payCount)}টি পেমেন্ট • হার: ${toBn(rep.totals.rate)}%</p>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-amber-200 shadow-sm">
+            <p class="text-xs text-amber-800 font-semibold">মোট ছাড়</p>
+            <p class="text-2xl font-extrabold text-amber-700 mt-1">${fmtTk(rep.totals.discount)}</p>
+            <p class="text-[11px] text-gray-400 mt-0.5">${safeText(fmtMonthBn(m))}</p>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-rose-200 shadow-sm">
+            <p class="text-xs text-rose-800 font-semibold">মোট বকেয়া</p>
+            <p class="text-2xl font-extrabold ${rep.totals.due > 0 ? 'text-bmCrimson' : 'text-emerald-700'} mt-1">${fmtTk(rep.totals.due)}</p>
+            <p class="text-[11px] text-rose-700/80 mt-0.5">বকেয়া শিক্ষার্থী: ${toBn(rep.totals.dueCount)} জন</p>
+          </div>
+        </div>
+
+        <!-- 3. Batch-wise Collection Summary Table -->
+        <div class="bg-white rounded-2xl border shadow-sm overflow-hidden">
+          <div class="px-5 py-3.5 border-b flex flex-wrap justify-between items-center gap-2 bg-bmSurface/60">
+            <div>
+              <h3 class="font-extrabold text-bmDeep text-sm sm:text-base">ব্যাচভিত্তিক কালেকশন রিপোর্ট — ${safeText(fmtMonthBn(m))}</h3>
+              <p class="text-[11px] text-gray-500">যেকোনো ব্যাচে ক্লিক করলে শুধু ওই ব্যাচের বকেয়া ও পেমেন্ট দেখাবে।</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-bmDeep text-white text-xs font-bold font-inter">${safeText(m)}</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-rose-50 text-bmText text-xs">
+                <tr>
+                  <th class="p-3">ব্যাচ</th>
+                  <th class="p-3 text-center">শিক্ষার্থী</th>
+                  <th class="p-3 text-right">প্রত্যাশিত ফি</th>
+                  <th class="p-3 text-right">আদায় (এন্ট্রি)</th>
+                  <th class="p-3 text-right">ছাড়</th>
+                  <th class="p-3 text-right">বকেয়া</th>
+                  <th class="p-3 text-center">আদায় হার</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y">
+                ${rep.batchRows.map(r => `<tr onclick="setFeeReportBatch('${r.batchId}')" class="cursor-pointer hover:bg-rose-50/50 transition ${bFilter === r.batchId ? 'bg-amber-50/70' : ''}">
+                  <td class="p-3 font-bold text-bmDeep whitespace-nowrap">${safeText(r.label)}</td>
+                  <td class="p-3 text-center text-xs font-semibold">${toBn(r.studentCount)}</td>
+                  <td class="p-3 text-right font-semibold whitespace-nowrap">${fmtTk(r.expected)}</td>
+                  <td class="p-3 text-right font-bold text-emerald-700 whitespace-nowrap">${fmtTk(r.collected)} <span class="text-[11px] font-normal text-gray-500">(${toBn(r.payCount)})</span></td>
+                  <td class="p-3 text-right text-amber-800 whitespace-nowrap">${fmtTk(r.discount)}</td>
+                  <td class="p-3 text-right font-bold ${r.due > 0 ? 'text-bmCrimson' : 'text-emerald-700'} whitespace-nowrap">${fmtTk(r.due)}</td>
+                  <td class="p-3 text-center whitespace-nowrap">
+                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${r.rate >= 80 ? 'bg-emerald-100 text-emerald-800' : r.rate >= 40 ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800'}">${toBn(r.rate)}%</span>
+                  </td>
+                </tr>`).join('') || '<tr><td colspan="7" class="p-6 text-center text-gray-500">কোনো ব্যাচ পাওয়া যায়নি।</td></tr>'}
+              </tbody>
+              <tfoot class="bg-bmDeep text-white font-extrabold text-sm">
+                <tr>
+                  <td class="p-3">মোট যোগফল</td>
+                  <td class="p-3 text-center">${toBn(rep.totals.studentCount)}</td>
+                  <td class="p-3 text-right whitespace-nowrap">${fmtTk(rep.totals.expected)}</td>
+                  <td class="p-3 text-right text-emerald-300 whitespace-nowrap">${fmtTk(rep.totals.collected)} <span class="text-xs font-normal">(${toBn(rep.totals.payCount)})</span></td>
+                  <td class="p-3 text-right text-amber-300 whitespace-nowrap">${fmtTk(rep.totals.discount)}</td>
+                  <td class="p-3 text-right text-rose-300 whitespace-nowrap">${fmtTk(rep.totals.due)}</td>
+                  <td class="p-3 text-center">${toBn(rep.totals.rate)}%</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+          <div class="px-5 py-3 bg-bmSurface/50 border-t flex flex-wrap items-center gap-2 text-xs">
+            <span class="font-bold text-gray-600">মাধ্যমভিত্তিক আদায়:</span>
+            ${methodPillsHtml || '<span class="text-gray-500">এই মাসে এখনো কোনো পেমেন্ট এন্ট্রি নেই।</span>'}
+            ${rep.hasCrossBatchTransfer ? '<span class="w-full text-[11px] text-amber-800 mt-1">* ব্যাচ ট্রান্সফার হওয়া শিক্ষার্থীর পুরনো পেমেন্ট আগের ব্যাচে এবং চলতি ফি ও বকেয়া বর্তমান ব্যাচে হিসাব করা হয়েছে।</span>' : ''}
+          </div>
+        </div>
+
+        <!-- 4. Collect Fee Form + Filtered Due List -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <form onsubmit="handleCollectFee(event)" class="lg:col-span-5 bg-white p-5 rounded-2xl border shadow-sm space-y-3 h-fit">
+            <h3 class="font-extrabold text-bmDeep">ফি আদায় এন্ট্রি</h3>
+            <select id="fee-st" required onchange="autofillFeeDue()" class="w-full px-3 py-2 rounded-xl border text-sm bg-white">${studentOptionsHtml || '<option value="">কোনো শিক্ষার্থী নেই</option>'}</select>
+            <div class="grid grid-cols-2 gap-2">
+              <input type="month" id="fee-month" value="${safeText(m)}" required onchange="autofillFeeDue()" class="px-3 py-2 rounded-xl border text-sm font-inter" />
+              <select id="fee-method" class="px-3 py-2 rounded-xl border text-sm bg-white"><option>ক্যাশ</option><option>বিকাশ</option><option>নগদ</option><option>ব্যাংক</option></select>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <input type="number" id="fee-amt" required placeholder="পরিমাণ (৳)" class="px-3 py-2 rounded-xl border text-sm" />
+              <input type="number" id="fee-disc" value="0" placeholder="ছাড় (৳)" class="px-3 py-2 rounded-xl border text-sm" />
+            </div>
+            <input id="fee-trx" placeholder="TrxID (ঐচ্ছিক)" class="w-full px-3 py-2 rounded-xl border text-sm" />
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-bmCrimson hover:bg-bmMaroon text-white font-bold text-sm transition">ফি গ্রহণ করুন</button>
+          </form>
+
+          <div class="lg:col-span-7 bg-white p-5 rounded-2xl border shadow-sm space-y-2.5">
+            <div class="flex flex-wrap justify-between items-center gap-2">
+              <h3 class="font-extrabold text-bmDeep">বকেয়া তালিকা — ${safeText(fmtMonthBn(m))}</h3>
+              <span class="px-2.5 py-0.5 rounded-full bg-rose-100 text-bmCrimson text-xs font-bold">${toBn(rep.dueList.length)} জন</span>
+            </div>
+            <div class="max-h-80 overflow-y-auto space-y-2 pr-1">
+              ${rep.dueList.map(d => {
+                const st = d.st;
+                const waNum = toWaPhone(st.guardianPhone || st.phone);
+                const wa = encodeURIComponent(`আসসালামু আলাইকুম, ${state.settings.brandName} (HSC Only) থেকে বলছি। ${st.name}-এর ${fmtMonthBn(m)} মাসের বকেয়া ৳${d.due}।`);
+                return `<div class="flex justify-between items-center gap-2 p-3 rounded-xl bg-rose-50/70 border border-rose-100">
+                  <div class="min-w-0">
+                    <p class="font-bold text-sm text-bmDeep truncate">${safeText(st.name)} <span class="text-[11px] font-normal text-gray-500 font-inter">(${safeText(st.id)})</span></p>
+                    <p class="text-xs"><span class="text-gray-600">${safeText(getBatchName(st.batchId))}</span> • <span class="text-bmCrimson font-bold">বকেয়া: ${fmtTk(d.due)}</span></p>
+                  </div>
+                  ${waNum ? `<a href="https://wa.me/${waNum}?text=${wa}" target="_blank" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold whitespace-nowrap shrink-0">WA রিমাইন্ডার</a>` : ''}
+                </div>`;
+              }).join('') || '<p class="text-sm text-emerald-700 font-semibold p-4 bg-emerald-50 rounded-xl border border-emerald-200 text-center">এই ফিল্টারে কোনো বকেয়া নেই!</p>'}
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. Filtered Payment Ledger & Receipts (NO 25-row cap!) -->
+        <div class="bg-white rounded-2xl border shadow-sm overflow-hidden">
+          <div class="px-5 py-3.5 border-b flex flex-wrap justify-between items-center gap-2">
+            <div>
+              <h3 class="font-extrabold text-bmDeep text-sm sm:text-base">পেমেন্ট ও রসিদ তালিকা — ${scope === 'all' ? 'সকল মাস' : safeText(fmtMonthBn(m))}</h3>
+              <p class="text-xs text-gray-500">মোট এন্ট্রি: ${toBn(ledgerList.length)}টি${bFilter !== 'ALL' ? ` • ব্যাচ: ${safeText(getFeeBatchLabel(bFilter))}` : ''}</p>
+            </div>
+            <div class="flex gap-1.5 bg-bmSurface p-1 rounded-xl">
+              <button onclick="setFeeLedgerScope('month')" class="px-3 py-1 rounded-lg text-xs font-bold transition ${scope === 'month' ? 'bg-bmDeep text-white shadow' : 'text-gray-700 hover:bg-white'}">শুধু ${safeText(fmtMonthBn(m))}</button>
+              <button onclick="setFeeLedgerScope('all')" class="px-3 py-1 rounded-lg text-xs font-bold transition ${scope === 'all' ? 'bg-bmDeep text-white shadow' : 'text-gray-700 hover:bg-white'}">সব মাসের রেকর্ড</button>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-rose-50 text-bmText text-xs">
+                <tr>
+                  <th class="p-3">রসিদ</th>
+                  <th class="p-3">শিক্ষার্থী</th>
+                  <th class="p-3">ব্যাচ</th>
+                  <th class="p-3">মাস / তারিখ</th>
+                  <th class="p-3 text-right">আদায়</th>
+                  <th class="p-3 text-right">ছাড়</th>
+                  <th class="p-3">মাধ্যম</th>
+                  <th class="p-3">অ্যাকশন</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y">
+                ${ledgerList.map(p => {
+                  const st = rep.studentMap[p.studentId];
+                  return `<tr>
+                    <td class="p-3 font-inter text-xs font-bold whitespace-nowrap">${safeText(p.receiptNo || p.id)}</td>
+                    <td class="p-3 text-xs font-bold text-bmDeep whitespace-nowrap">${safeText(st?.name || p.studentId)} <span class="font-normal text-gray-500 font-inter">(${safeText(p.studentId)})</span></td>
+                    <td class="p-3 text-xs whitespace-nowrap">${safeText(getFeeBatchLabel(rep.getPayBatch(p)))}</td>
+                    <td class="p-3 text-xs font-inter whitespace-nowrap">${safeText(p.month)} • ${safeText(p.date || '')}</td>
+                    <td class="p-3 text-right font-bold text-emerald-700 whitespace-nowrap">${fmtTk(p.amount)}</td>
+                    <td class="p-3 text-right text-amber-800 whitespace-nowrap">${fmtTk(p.discount || 0)}</td>
+                    <td class="p-3 text-xs whitespace-nowrap">${safeText(p.method)}${p.trxId ? `<div class="text-[10px] text-gray-500 font-inter">${safeText(p.trxId)}</div>` : ''}</td>
+                    <td class="p-3 flex gap-1 whitespace-nowrap">
+                      <button onclick="printReceipt('${p.id}')" class="px-2 py-1 rounded bg-bmDeep text-white text-xs font-bold">রসিদ</button>
+                      <button onclick="deletePaymentConfirm('${p.id}','${p.studentId}')" class="px-2 py-1 rounded bg-rose-100 text-rose-800 text-xs font-bold">মুছুন</button>
+                    </td>
+                  </tr>`;
+                }).join('') || '<tr><td colspan="8" class="p-6 text-center text-gray-500">কোনো পেমেন্ট রেকর্ড নেই।</td></tr>'}
+              </tbody>
+              ${ledgerList.length ? `<tfoot class="bg-emerald-50 font-extrabold text-bmDeep text-xs">
+                <tr>
+                  <td colspan="4" class="p-3 text-right">তালিকার সর্বমোট (${toBn(ledgerList.length)}টি এন্ট্রি):</td>
+                  <td class="p-3 text-right text-emerald-700 whitespace-nowrap">${fmtTk(ledgerSumAmt)}</td>
+                  <td class="p-3 text-right text-amber-800 whitespace-nowrap">${fmtTk(ledgerSumDisc)}</td>
+                  <td colspan="2" class="p-3"></td>
+                </tr>
+              </tfoot>` : ''}
+            </table>
+          </div>
+        </div>`;
     }
     window.handleCollectFee = async (e) => {
-      e.preventDefault(); const sid = document.getElementById('fee-st').value, st = state.students.find(s => s.id === sid);
-      const rec = { id: uid('pay'), receiptNo: `BM-${Date.now().toString().slice(-5)}`, studentId: sid, batchId: st?.batchId || '', month: document.getElementById('fee-month').value, amount: Number(document.getElementById('fee-amt').value || 0), discount: Number(document.getElementById('fee-disc').value || 0), method: document.getElementById('fee-method').value, trxId: document.getElementById('fee-trx').value.trim(), date: todayStr() };
-      await saveDoc('payments', rec); await syncPortalPaymentForDoc(rec); e.target.reset(); renderAdminTab(); showToast(`ফি গ্রহণ সম্পন্ন! রসিদ: ${rec.receiptNo}`, 'success');
+      e.preventDefault();
+      const sid = document.getElementById('fee-st').value;
+      const st = state.students.find(s => s.id === sid);
+      const payMonth = document.getElementById('fee-month').value || currentMonth();
+      const rec = {
+        id: uid('pay'),
+        receiptNo: `BM-${Date.now().toString().slice(-5)}`,
+        studentId: sid,
+        batchId: st?.batchId || '',
+        month: payMonth,
+        amount: Number(document.getElementById('fee-amt').value || 0),
+        discount: Number(document.getElementById('fee-disc').value || 0),
+        method: document.getElementById('fee-method').value,
+        trxId: document.getElementById('fee-trx').value.trim(),
+        date: todayStr()
+      };
+      await saveDoc('payments', rec);
+      await syncPortalPaymentForDoc(rec);
+      window._feeReportMonth = payMonth;
+      e.target.reset();
+      renderAdminTab();
+      showToast(`ফি গ্রহণ সম্পন্ন! রসিদ: ${rec.receiptNo}`, 'success');
     };
     window.deletePaymentConfirm = async (payId, studentId) => {
       if (await askConfirm('পেমেন্ট মুছুন', 'আপনি কি এই পেমেন্ট রেকর্ডটি মুছে ফেলতে চান?')) {
